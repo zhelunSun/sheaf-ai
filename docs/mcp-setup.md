@@ -23,6 +23,24 @@ sheaf setup --target windsurf
 sheaf setup --target cursor --dry-run
 ```
 
+### Resource use with multiple stdio sessions
+
+Each stdio connection starts its own Sheaf process. On Windows, new stdio
+servers default to one OpenBLAS thread for vector operations. Set
+`OPENBLAS_NUM_THREADS` in the server environment to choose another count.
+Tool discovery, listing entries, and keyword search load no NumPy runtime.
+Clients can limit startup to the tasks that use Sheaf.
+
+For the import trace, memory measurements and vector workload, see the
+[Windows stdio memory investigation](windows-stdio-memory.md).
+
+For a Codex CLI session with an existing `mcp_servers.sheaf` registration,
+use `codex -c mcp_servers.sheaf.enabled=false` for a task that has no need
+for Sheaf. If the registration defaults to disabled, use
+`codex -c mcp_servers.sheaf.enabled=true` for a knowledge task.
+The override applies to that client invocation. A server exits when its
+client closes the stdio input stream.
+
 ### Print config for manual setup
 
 ```bash

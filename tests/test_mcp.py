@@ -21,6 +21,36 @@ from sheaf_ai.card_extraction import CardExtractionResult
 RUN_E2E = os.environ.get("SHEAF_RUN_E2E") == "1"
 
 
+@pytest.mark.parametrize("threads", [None, "2"])
+def test_stdio_lightweight_requests(tmp_path, threads):
+    # A new interpreter catches eager native imports hidden by pytest's module cache.
+    script = """
+import os, runpy, sys
+runpy.run_module("sheaf_ai.mcp_server", run_name="__main__")
+assert "numpy" not in sys.modules
+if sys.platform == "win32":
+    assert os.environ["OPENBLAS_NUM_THREADS"] == sys.argv[1]
+"""
+    env = dict(os.environ, SHEAF_DATA_DIR=str(tmp_path), SHEAF_LOAD_DOTENV="0")
+    env.pop("OPENBLAS_NUM_THREADS", None)
+    if threads:
+        env["OPENBLAS_NUM_THREADS"] = threads
+    requests = [
+        ("initialize", {}), ("tools/list", {}),
+        ("tools/call", {"name": "sheaf_list", "arguments": {}}),
+        ("tools/call", {"name": "sheaf_search", "arguments": {"mode": "keyword", "query": "sample"}}),
+    ]
+    messages = [json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params})
+                for i, (method, params) in enumerate(requests, 1)]
+    result = subprocess.run(
+        [sys.executable, "-c", script, threads or "1"], env=env, timeout=30,
+        input="\n".join(messages) + "\n", capture_output=True, text=True, check=True,
+    )
+    replies = [json.loads(line) for line in result.stdout.splitlines()]
+    assert [r["id"] for r in replies] == [1, 2, 3, 4]
+    assert all("result" in r and not r["result"].get("isError") for r in replies)
+
+
 # --- Helper for subprocess stdio E2E ---
 
 class McpProcess:

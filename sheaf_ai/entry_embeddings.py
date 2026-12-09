@@ -21,11 +21,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
-
-import numpy as np
+from typing import TYPE_CHECKING, Callable, Mapping, Sequence
 
 from sheaf_ai import config
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 INDEX_SCHEMA_VERSION = 1
@@ -227,6 +228,8 @@ class EntrySemanticIndex:
                 return []
             query_vector = self._embed([query], expected_dim=int(manifest["dim"]))[0]
 
+        import numpy as np
+
         query_norm = float(np.linalg.norm(query_vector))
         if query_norm <= 1e-12:
             return []
@@ -341,6 +344,8 @@ class EntrySemanticIndex:
             vectors = self._embed(texts)
             dim = int(vectors.shape[1])
         else:
+            import numpy as np
+
             vectors = np.empty((0, 0), dtype=np.float32)
             dim = 0
         records = [
@@ -423,6 +428,8 @@ class EntrySemanticIndex:
             else old_vectors[int(old_records[entry_id]["row"])]
             for entry_id in all_ids
         ]
+        import numpy as np
+
         vectors = np.asarray(merged_vectors, dtype=np.float32)
         records = [
             {"entry_id": entry_id, "content_hash": content_hashes[entry_id]}
@@ -472,6 +479,8 @@ class EntrySemanticIndex:
             raw = self._embedder(texts, self.model)
         except Exception as exc:
             raise EntryEmbeddingError(f"Entry embedding failed: {exc}") from exc
+        import numpy as np
+
         vectors = np.asarray(raw, dtype=np.float32)
         if vectors.ndim != 2 or vectors.shape[0] != len(texts):
             raise EntryEmbeddingError(
@@ -574,6 +583,8 @@ class EntrySemanticIndex:
         dim: int,
     ) -> dict[str, object]:
         self.directory.mkdir(parents=True, exist_ok=True)
+        import numpy as np
+
         generation = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}-{uuid.uuid4().hex[:8]}"
         vector_filename = f"vectors-{generation}.npy"
         vector_path = self.directory / vector_filename
@@ -657,6 +668,8 @@ class EntrySemanticIndex:
                 "Entry index manifest entries are invalid",
                 reason_code="invalid_manifest",
             )
+        import numpy as np
+
         vector_path = self.directory / vector_filename
         try:
             vectors = np.load(vector_path, allow_pickle=False)

@@ -16,11 +16,13 @@ from __future__ import annotations
 import json
 import os
 import hashlib
-import numpy as np
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from sheaf_cards.base import KnowledgeCard
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 # ============================================================
@@ -123,6 +125,8 @@ class EmbeddingEngine:
 
     def _load(self):
         """Load index from disk if exists."""
+        import numpy as np
+
         if self.index_path.exists() and self.meta_path.exists():
             self._vectors = np.load(str(self.index_path))
             self._metadata = json.loads(self.meta_path.read_text(encoding="utf-8"))
@@ -138,6 +142,8 @@ class EmbeddingEngine:
 
     def _save(self):
         """Persist index and metadata to disk."""
+        import numpy as np
+
         if self._vectors is not None and len(self._vectors) > 0:
             np.save(str(self.index_path), self._vectors)
         self.meta_path.write_text(
@@ -158,6 +164,8 @@ class EmbeddingEngine:
     @staticmethod
     def _cosine_sim(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         """Compute cosine similarity between vector a and matrix b."""
+        import numpy as np
+
         if len(b) == 0:
             return np.array([])
         a_norm = a / (np.linalg.norm(a) + 1e-8)
@@ -172,6 +180,8 @@ class EmbeddingEngine:
 
         Processes in batches to avoid API rate limits.
         """
+        import numpy as np
+
         texts = [self._text_for_card(c) for c in cards]
         all_embeddings = []
 
@@ -220,6 +230,8 @@ class EmbeddingEngine:
             return
 
         # Append new vectors
+        import numpy as np
+
         if new_vectors:
             new_arr = np.array(new_vectors, dtype=np.float32)
             if self._vectors is not None and len(self._vectors) > 0:
@@ -249,6 +261,8 @@ class EmbeddingEngine:
         """
         if self._vectors is None or len(self._vectors) == 0:
             return []
+
+        import numpy as np
 
         query_vec = np.array(embed_single(query, model=model), dtype=np.float32)
         scores = self._cosine_sim(query_vec, self._vectors)
