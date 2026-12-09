@@ -178,6 +178,8 @@ def main():
     """Run MCP server on stdio."""
     fix_windows_encoding()
     if sys.platform == "win32":
+        # Each stdio session owns its own OpenBLAS pool on first vector use.
+        os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
         try:
             sys.stdin.reconfigure(encoding="utf-8")
         except Exception:
