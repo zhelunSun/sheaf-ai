@@ -40,6 +40,17 @@ def add_thread_parser(parser: argparse.ArgumentParser) -> None:
 
     recall = commands.add_parser("recall", help="Find at most one related idea")
     recall.add_argument("query")
+    discover = commands.add_parser("discover", help="Suggest one possible connection from local excerpts")
+    discover.add_argument("query")
+    for action, desc in (("keep", "Save a suggestion as a private link"),
+                         ("dismiss", "Hide this excerpt for this question"),
+                         ("restore", "Undo a dismissal")):
+        choice = commands.add_parser(action, help=desc)
+        choice.add_argument("query")
+        choice.add_argument("expression", help="The quote ID returned by discover")
+    desk = commands.add_parser("desk", help="Open a local idea desk with disposable examples")
+    desk.add_argument("--library", action="store_true", help="Use the owner's persistent thread store")
+    desk.add_argument("--no-browser", action="store_true", help="Print the local URL without opening it")
     for name, help_text in (
         ("read", "Inspect one connection and its sources"),
         ("preview", "Show exactly what the next grant will expose, including current evidence"),
@@ -67,6 +78,10 @@ def run_thread(args: argparse.Namespace) -> None:
 
     store = ThreadStore(config.DATA_DIR)
     command = args.thread_command
+    if command == "desk":
+        from .desk import serve
+        serve(store, demo=not args.library, browser=not args.no_browser)
+        return
     if command == "save":
         result = store.save(
             text=_excerpt(args.text), source=args.source, message=args.message,
@@ -83,6 +98,12 @@ def run_thread(args: argparse.Namespace) -> None:
         )
     elif command == "recall":
         result = store.recall(query=args.query)
+    elif command == "discover":
+        result = store.discover(args.query)
+    elif command in ("keep", "dismiss", "restore"):
+        result = store.decide(args.query, args.expression, command)
+        if result is None:
+            raise ValueError("Suggestion changed. Run discover again.")
     elif command == "history":
         result = store.history(source=args.source, message=args.message)
     elif command == "forget":

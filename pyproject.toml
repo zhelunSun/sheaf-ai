@@ -84,7 +84,7 @@ include = ["sheaf_ai*", "sheaf_cards*", "prompts*"]
 
 [tool.setuptools.package-data]
 prompts = ["*.md"]
-sheaf_ai = ["skills/*.md"]
+sheaf_ai = ["skills/*.md", "threads/desk.html"]
 
 [tool.ruff]
 line-length = 100

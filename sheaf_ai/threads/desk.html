@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Sheaf · 思路线索</title>
+<style>
+:root {
+  --paper: #f8f7f1;
+  --ink: #1b3531;
+  --pine: #0a6155;
+  --rust: #a84629;
+  --muted: #546963;
+  --rule: #d5dcd3;
+  --serif: Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 "Segoe UI","Microsoft YaHei",sans-serif; }
+h1, h2, p, blockquote { margin: 0; }
+button, input, textarea { color: inherit; font: inherit; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px;
+  border: 0; border-radius: 8px; cursor: pointer; background: transparent; font-size: 15px; font-weight: 550; }
+button:hover { background: #e9eee5; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #b65a34; outline-offset: 4px; }
+button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.primary { background: var(--pine); color: #fff; padding-inline: 21px; }
+.primary:hover { background: #094d44; }
+.quiet { color: var(--muted); font-size: 14px; padding: 6px 8px; }
+header { max-width: 1152px; margin: auto; padding: 24px 36px; display: flex; align-items: center; gap: 22px; }
+.logo { display: flex; align-items: center; font: bold 30px var(--serif); letter-spacing: -.9px; gap: 10px; }
+.logo svg { width: 32px; height: 34px; }
+#mode { font-size: 14px; color: var(--muted); border-left: 1px solid var(--rule); padding-left: 22px; }
+#add { color: var(--pine); border: 1px solid #a5bdb2; margin-left: auto; }
+main { max-width: 940px; margin: clamp(28px, 7vh, 80px) auto 64px; padding: 0 36px; }
+h1 { font: bold clamp(30px, 4vw, 42px)/1.35 var(--serif); letter-spacing: .035em; }
+#search { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 22px; margin-top: 23px;
+  background: #fffefa; border: 1px solid #a0b9ac; border-radius: 13px; box-shadow: 0 5px 12px #243d2e06; }
+#query { min-width: 0; flex: 1; padding: 5px 0; background: transparent; border: none; font-size: 18px;
+  margin: 0; min-height: 0; resize: none; max-height: 10em; line-height: 1.55; }
+#query:focus-visible { outline: none; }
+#search:focus-within { border-color: var(--pine); box-shadow: 0 0 0 3px #12695c18; }
+#discover { min-height: 46px; }
+#subline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 45px; font-size: 14px; color: var(--muted); }
+#next { flex: none; color: var(--pine); }
+#suggestion { margin-top: 25px; background: #fffefa; border: 1px solid var(--rule); border-radius: 14px;
+  overflow-wrap: anywhere; box-shadow: 0 9px 26px #25362e08; }
+.excerpt { padding: 29px 35px 24px; border-bottom: 1px solid var(--rule); }
+.byline { color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 14px; }
+#speaker { font-weight: 650; color: var(--pine); }
+blockquote { margin: 14px 0 10px; font: 600 clamp(21px, 2.6vw, 26px)/1.65 var(--serif); white-space: pre-wrap; }
+details { font-size: 14px; }
+summary { width: fit-content; color: var(--pine); cursor: pointer; padding: 4px 0; }
+#locator { color: var(--muted); margin-top: 10px; }
+.notes { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; padding: 26px 35px; }
+h2 { font-size: 15px; color: var(--pine); margin-bottom: 7px; }
+.notes section:last-child { padding-left: 30px; border-left: 1px solid var(--rule); }
+.notes section:last-child h2 { color: var(--rust); }
+.actions { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 13px; padding: 18px 35px; }
+#dismiss { color: var(--muted); }
+#status:not(:empty) { margin-top: 24px; font-size: 16px; color: var(--pine); }
+#status.error, #noteError { color: var(--rust); }
+#status:empty + #retry { display: none; }
+#retry { margin-top: 8px; }
+dialog { width: min(90%, 520px); padding: 26px; border-radius: 14px; border: 1px solid var(--rule);
+  background: #fffefa; color: var(--ink); box-shadow: 0 18px 52px #223a3033; }
+dialog::backdrop { background: #1b353156; }
+dialog h2 { font: bold 24px var(--serif); margin-bottom: 12px; color: var(--ink); }
+#scope { color: var(--muted); font-size: 14px; }
+textarea { display: block; width: 100%; resize: vertical; min-height: 130px; border: 1px solid #a0b9ac;
+  padding: 14px; border-radius: 8px; margin: 16px 0; background: var(--paper); }
+.controls { display: flex; justify-content: flex-end; gap: 9px; }
+#noteError { font-size: 14px; margin-bottom: 12px; }
+@media (max-width: 650px) {
+  header { padding: 16px 20px; gap: 12px; flex-wrap: wrap; }
+  .logo { font-size: 26px; gap: 7px; }
+  .logo svg { width: 26px; }
+  #mode { order: 3; width: 100%; border: none; padding: 0; }
+  main { padding: 0 20px; margin-top: 18px; }
+  #search { padding: 7px 7px 7px 13px; margin-top: 17px; gap: 7px; }
+  #query { font-size: 16px; }
+  #discover { padding-inline: 13px; min-height: 42px; }
+  #discover svg { display: none; }
+  #subline { font-size: 13px; align-items: baseline; padding-top: 8px; }
+  #suggestion { margin-top: 15px; }
+  .excerpt, .notes { padding: 20px; }
+  .notes { grid-template-columns: 1fr; gap: 16px; }
+  .notes section:last-child { border: none; padding: 0; }
+  .actions { padding: 15px 16px; gap: 4px; justify-content: space-between; flex-wrap: wrap; }
+  .actions button { padding-inline: 10px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 34 35" fill="none" aria-hidden="true"><g stroke="#17655b" stroke-width="2"><path d="M4 9Q20 16 18 34M16 4L18 34M30 7Q16 16 18 34M10 22L25 19"/></g><circle cx="4" cy="8" r="3.25" fill="#17655b"/><circle cx="16" cy="4" r="3.25" fill="#b9562a"/><circle cx="30" cy="7" r="3.25" fill="#17655b"/></svg>Sheaf</div>
+  <span id="mode">正在连接…</span>
+  <button id="add" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>记个想法</button>
+</header>
+<main>
+  <h1><label for="query">你在想什么？</label></h1>
+  <form id="search" autocomplete="off">
+    <textarea id="query" rows="1" required disabled placeholder="写下眼前的问题" spellcheck="false"></textarea>
+    <button id="discover" class="primary" disabled>找线索<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </form>
+  <div id="subline">
+    <span id="hint"></span>
+    <button id="next" class="quiet" hidden>换个例子<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg></button>
+  </div>
+  <button id="saved" class="quiet" disabled>查找已留的联系</button>
+  <p id="status" role="status" aria-live="polite"></p>
+  <button id="undo" hidden>撤销略过</button>
+  <button id="retry" hidden>重新连接</button>
+  <article id="suggestion" aria-label="一条相关线索" hidden>
+    <div class="excerpt">
+      <div class="byline"><span id="speaker"></span><span id="source"></span><span id="time"></span></div>
+      <blockquote id="quote"></blockquote>
+      <details id="more"><summary>完整原话与出处</summary><p id="locator"></p></details>
+    </div>
+    <div class="notes">
+      <section><h2 id="why">为什么想到这句话</h2><p id="reason"></p></section>
+      <section><h2>哪里可能不适用</h2><p id="limitation"></p></section>
+    </div>
+    <div class="actions" id="actions">
+      <button id="keep" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>留下联系</button>
+      <button id="dismiss">这两件事无关</button>
+    </div>
+    <p id="decision" class="actions" hidden></p>
+  </article>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="capture" autocomplete="off">
+    <h2 id="editorTitle"><label for="note">记个想法</label></h2>
+    <p id="scope"></p>
+    <textarea id="note" autofocus required spellcheck="false" placeholder="一句话也可以。"></textarea>
+    <p id="noteError" role="alert"></p>
+    <div class="controls"><button type="button" id="cancel">取消</button><button class="primary" id="save">保存想法</button></div>
+  </form>
+</dialog>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const query = byId("query"), editor = byId("editor"), note = byId("note");
+const sessionKey = location.hash.slice(1);
+let examples = [], demo = false, selected = null, pending = 0, writing = false;
+let dismissed = null, message = "";
+
+async function request(action, body = {}) {
+  if (!sessionKey) throw new Error("缺少访问密钥。请重新打开启动时给出的完整链接。");
+  let response, payload;
+  try {
+    response = await fetch("/api/" + action, {
+      method: "POST", redirect: "error", cache: "no-store", credentials: "omit",
+      headers: {"Content-Type": "application/json", "X-Sheaf-Key": sessionKey},
+      body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
+    });
+    payload = await response.json();
+  } catch {
+    throw new Error("连接中断，请检查本地服务。");
+  }
+  if (!response.ok || !Object.hasOwn(payload, "result")) {
+    throw new Error(payload.error || "请求未完成，请稍后重试。");
+  }
+  return payload.result;
+}
+
+function status(message, error = false) {
+  byId("status").textContent = message;
+  byId("status").classList.toggle("error", error);
+}
+
+function clearSuggestion() {
+  resizeQuery();
+  pending++;
+  selected = null;
+  dismissed = null;
+  byId("undo").hidden = true;
+  byId("suggestion").hidden = true;
+  byId("more").open = false;
+  for (const id of ["source", "speaker", "time", "quote", "locator", "reason", "limitation", "decision"]) {
+    byId(id).textContent = "";
+  }
+  status("");
+}
+
+function showQuote() {
+  if (!selected) return;
+  const text = selected.quote.text;
+  const chars = Array.from(text);
+  byId("quote").textContent = byId("more").open || chars.length <= 130
+    ? text : chars.slice(0, 130).join("") + "…";
+}
+byId("more").addEventListener("toggle", showQuote);
+
+function showResult(item, saved) {
+  if (!item) {
+    status(saved ? "没有找到已留的联系。" : "暂时没有找到合适的线索。可以换个问法，或先记下这个想法。");
+    return;
+  }
+  selected = item;
+  const q = item.quote;
+  const speakers = {author: "你", assistant: "助手", other: "他人", unknown: "发言人未知"};
+  const kinds = {note: "记录", proposal: "提议", quote: "引用", question: "提问"};
+  byId("speaker").textContent = speakers[q.speaker] + " · " + kinds[q.kind];
+  byId("source").textContent = q.source;
+  const date = new Date(q.at || q.saved);
+  byId("time").textContent = (q.at ? "发言于 " : "收录于 ") + date.toLocaleDateString("zh-CN");
+  byId("locator").textContent = "消息 " + q.message + " · 第 " + q.revision + " 版"
+    + (q.entry ? " · 收藏 " + q.entry : "") + " · " + (q.at ? "原时间 " + q.at : "原时间未知")
+    + " · 保存于 " + q.saved;
+  showQuote();
+  byId("reason").textContent = item.reason;
+  byId("why").textContent = saved ? "留下的理由" : (item.method === "pattern" ? "可能的联系" : "相近的用词");
+  byId("limitation").textContent = item.limitation;
+  byId("actions").hidden = saved;
+  byId("decision").hidden = !saved;
+  if (saved) {
+    const labels = {accept:"作者认可", correct:"作者修正", withdraw:"作者撤回", unknown:"作者立场未确认"};
+    const label = item.proposer === "author" ? "作者提出" : "助手建议";
+    byId("decision").textContent = ["原问题：" + item.question, label, labels[item.stance.action], item.stance.scope].filter(Boolean).join(" · ");
+  }
+  byId("suggestion").hidden = false;
+  status("");
+}
+
+async function discover(saved = false) {
+  if (writing) return;
+  clearSuggestion();
+  const value = query.value.trim();
+  if (!value) { query.focus(); return; }
+  const turn = pending;
+  status("正在找线索…");
+  try {
+    const item = await request(saved ? "recall" : "discover", {query: value});
+    if (turn === pending) showResult(item, saved);
+  } catch (error) {
+    if (turn === pending) status(error.message, true);
+  }
+}
+function resizeQuery() {
+  query.style.height = "auto";
+  query.style.height = query.scrollHeight + "px";
+}
+window.addEventListener("resize", resizeQuery);
+query.addEventListener("input", clearSuggestion);
+query.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    discover();
+  }
+});
+byId("saved").onclick = () => discover(true);
+byId("search").addEventListener("submit", e => { e.preventDefault(); discover(); });
+byId("next").onclick = () => {
+  query.value = examples[(examples.indexOf(query.value) + 1) % examples.length];
+  discover();
+};
+
+function setWriting(value) {
+  writing = value;
+  for (const id of ["keep", "dismiss", "undo", "saved", "query", "discover", "add", "next", "cancel", "save", "note"]) {
+    byId(id).disabled = value;
+  }
+}
+async function decide(action) {
+  if (!selected || writing) return;
+  const body = {query: selected.query, id: selected.quote.id};
+  setWriting(true);
+  try {
+    await request(action, body);
+    clearSuggestion();
+    if (action === "dismiss") {
+      dismissed = body;
+      byId("undo").hidden = false;
+    }
+    status(action === "keep"
+      ? (demo ? "联系已留在演示库中。" : "联系已保存在本机。")
+      : "已略过这条联系，原话仍然保留。");
+  } catch (error) {
+    clearSuggestion();
+    status(error.message + " 请重新查找线索。", true);
+  } finally { setWriting(false); }
+}
+byId("keep").onclick = () => decide("keep");
+byId("dismiss").onclick = () => decide("dismiss");
+byId("undo").onclick = async () => {
+  if (!dismissed || writing) return;
+  setWriting(true);
+  try { await request("restore", dismissed); }
+  catch (error) { status(error.message, true); return; }
+  finally { setWriting(false); }
+  await discover();
+};
+
+byId("add").onclick = () => {
+  message = crypto.randomUUID().replaceAll("-", "");
+  byId("noteError").textContent = "";
+  editor.showModal();
+};
+editor.oncancel = e => { if (writing) e.preventDefault(); };
+note.oninput = () => { message = crypto.randomUUID().replaceAll("-", ""); };
+byId("cancel").onclick = () => { note.value = ""; editor.close(); };
+byId("capture").onsubmit = async e => {
+  e.preventDefault();
+  if (!note.value.trim() || writing) return;
+  setWriting(true);
+  try {
+    await request("save", {text: note.value, message});
+    note.value = "";
+    editor.close();
+    clearSuggestion();
+    status(demo ? "已保存到演示库。可以再找一次线索。" : "已在本机记下。");
+  } catch (error) {
+    byId("noteError").textContent = error.message + " 保存结果待确认。";
+  } finally { setWriting(false); }
+};
+
+async function init() {
+  byId("retry").hidden = true;
+  status("");
+  try {
+    const data = await request("init");
+    demo = data.demo;
+    examples = data.examples || [];
+    byId("mode").textContent = demo ? "演示 · 虚构材料" : "本机 · 私人资料库";
+    byId("scope").textContent = demo ? "仅存到演示库，请使用虚构内容。" : "保存为你在本机的原话。";
+    byId("hint").textContent = demo ? "试试示例问题，或写一个自己的问题。" : "从本机记录中找一条相关原话。";
+    setWriting(false);
+    byId("next").hidden = !demo || examples.length < 2;
+    if (demo && examples.length) {
+      query.value = examples[0];
+      await discover();
+    }
+  } catch (error) {
+    byId("mode").textContent = "连接不可用";
+    status(error.message, true);
+    byId("retry").hidden = false;
+  }
+}
+byId("retry").onclick = init;
+window.addEventListener("hashchange", () => location.reload());
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+init();
+</script>
+</body>
+</html>

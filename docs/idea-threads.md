@@ -3,8 +3,40 @@
 Save a few exact words now. Later, connect them to a question and carry the
 selected evidence into another conversation. This preview runs offline with
 explicitly selected excerpts. The owner can enter a connection suggested by
-an assistant. Search matches terms against those saved connections. Fresh
-cross-topic suggestions still require someone to propose the connection.
+an assistant. Search matches terms against saved connections. The experimental
+discovery command can also propose a connection from an unlinked excerpt.
+
+## Try discovery in a browser
+
+Run `sheaf thread desk` to open a Chinese-language demo on a random loopback
+port with three synthetic examples. Try changing the question, revealing
+the original wording, saving a connection, looking up a saved connection
+or dismissing a suggestion. Stop with Ctrl+C. The temporary examples and
+edits disappear on normal exit. Use `--no-browser` to open the printed URL
+yourself. Keep that URL private because it contains this session's key.
+
+Use `sheaf thread desk --library` explicitly for the owner's local thread
+database. New notes are saved under the source 随手记. The page can save
+notes and connections, so keep it with the owner. The restricted MCP server
+still exposes only previously granted connections. Saving a suggested link
+leaves the author's stance unknown and creates no grants.
+
+For the same workflow in a terminal, run `sheaf thread discover "QUESTION"`.
+Given a returned `quote.id`, use `sheaf thread keep "QUESTION" ID` or
+`sheaf thread dismiss "QUESTION" ID`. Each action checks the current suggestion
+before writing. Restore a dismissed pairing with `sheaf thread restore "QUESTION" ID`.
+Dismissals apply to one normalized question and one expression revision.
+The optional dismissals table stores a question digest and an expression ID.
+Earlier versions ignore this table. The owner can still use `recall` for
+existing links, including those with a recorded stance.
+
+Discovery scans current source-verified excerpts on demand. It excludes
+stance evidence, excerpts on links with decision history and matches already
+linked to that question. Local rules look for shared language or three
+relationships (learning with help, metrics versus outcomes, changing
+assumptions). Ambiguous ties may return nothing. The rules miss many
+paraphrases and can confuse unrelated meanings. See the
+[failure cases and architecture](../evals/idea-threads/README.md).
 
 ## Try it
 

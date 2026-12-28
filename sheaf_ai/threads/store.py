@@ -55,6 +55,12 @@ def _digest(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def _question_key(query):
+    from .discovery import normalize
+
+    return _digest(normalize(query))
+
+
 def _words(text):
     # Exact terms for Latin prose and overlapping pairs for unspaced Chinese.
     terms = set()
@@ -131,7 +137,7 @@ class ThreadStore:
         return False
 
     def save(self, text, source, message, speaker="unknown", kind="note", at=None, entry=None,
-             replaces=None):
+             replaces=None, *, create_only=False):
         _check(text, source, message)
         if speaker not in ("author", "assistant", "other", "unknown"):
             raise ValueError("Invalid speaker")
@@ -153,7 +159,7 @@ class ThreadStore:
                 "SELECT * FROM expressions WHERE source=? AND message=? "
                 "ORDER BY revision DESC", key
             ).fetchall()
-            for row in rows:
+            for row in rows[:1] if create_only else rows:
                 if row["speaker"] != speaker or (replaces and not row["active"]):
                     continue
                 if (row["text"], row["kind"], row["entry"], row["raw_digest"], row["at"]) == (
@@ -161,6 +167,8 @@ class ThreadStore:
                 ):
                     return {"id": row["id"], "revision": row["revision"], "saved": False,
                             "current": bool(row["active"])}
+            if rows and create_only:
+                raise ValueError("This request was already used for another note")
             if replaces is not None and (not rows or rows[0]["id"] != replaces):
                 raise ValueError("Revision conflict: review current history")
             if rows and rows[0]["speaker"] != speaker and replaces is None:
@@ -224,13 +232,69 @@ class ThreadStore:
         if not refs or isinstance(refs, str) or len(set(refs)) != len(refs):
             raise ValueError("Select distinct expressions")
         with self._db(write=True) as db:
-            ref = secrets.token_hex(12)
-            db.execute("INSERT INTO links VALUES(?,?,?,?,?,?)",
-                       (ref, question, reason, limit, proposer, _now()))
-            for position, expr in enumerate(refs):
-                self._require(db, expr)
-                db.execute("INSERT INTO members VALUES(?,?,?)", (ref, expr, position))
-            return {"id": ref}
+            return self._link(db, question, refs, reason, limit, proposer)
+
+    def _link(self, db, question, refs, reason, limit, proposer):
+        ref = secrets.token_hex(12)
+        db.execute("INSERT INTO links VALUES(?,?,?,?,?,?)",
+                   (ref, question, reason, limit, proposer, _now()))
+        for position, expr in enumerate(refs):
+            self._require(db, expr)
+            db.execute("INSERT INTO members VALUES(?,?,?)", (ref, expr, position))
+        return {"id": ref}
+
+    def _suggest(self, db, query):
+        from .discovery import suggest
+
+        key = _question_key(query)
+        excluded = set()
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dismissals'").fetchone():
+            excluded.update(r[0] for r in db.execute(
+                "SELECT expression FROM dismissals WHERE question_key=?", (key,)
+            ))
+        # Do not resurface a superseded decision as a fresh, context-free suggestion.
+        excluded.update(r[0] for r in db.execute("SELECT evidence FROM stances WHERE evidence IS NOT NULL"))
+        for member in db.execute(
+            "SELECT m.expression,l.question,EXISTS(SELECT 1 FROM stances s WHERE s.link=l.id) "
+            "FROM members m JOIN links l ON m.link=l.id"
+        ):
+            if member[2] or _question_key(member[1]) == key:
+                excluded.add(member[0])
+        rows = db.execute("SELECT * FROM expressions WHERE active=1 ORDER BY seq DESC")
+        quotes = [self._quote(row) for row in rows
+                  if row["id"] not in excluded and self._source_valid(db, row)]
+        result = suggest(query, quotes)
+        return dict(result, query=query) if result else None
+
+    def discover(self, query):
+        """Owner-only lookup. Client grants never confer discovery access."""
+        _check(query)
+        if not self.path.exists():
+            return None
+        with self._db() as db:
+            return self._suggest(db, query)
+
+    def decide(self, query, expression, action):
+        """Re-evaluate against the current sources in the same transaction as the decision."""
+        _check(query, expression)
+        if action not in ("keep", "dismiss", "restore"):
+            raise ValueError("Unknown suggestion action")
+        with self._db(write=True) as db:
+            if action in ("dismiss", "restore"):
+                db.execute("CREATE TABLE IF NOT EXISTS dismissals (question_key TEXT NOT NULL, "
+                           "expression TEXT REFERENCES expressions(id) ON DELETE CASCADE, "
+                           "PRIMARY KEY(question_key,expression))")
+            if action == "restore":
+                count = db.execute("DELETE FROM dismissals WHERE question_key=? AND expression=?",
+                                   (_question_key(query), expression)).rowcount
+                return {"restored": count}
+            current = self._suggest(db, query)
+            if not current or current["quote"]["id"] != expression:
+                return None
+            if action == "dismiss":
+                db.execute("INSERT INTO dismissals VALUES(?,?)", (_question_key(query), expression))
+                return {"dismissed": True}
+            return self._link(db, query, [expression], current["reason"], current["limitation"], "assistant")
 
     def unlink(self, ref):
         with self._db(write=True) as db:
