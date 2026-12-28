@@ -1,5 +1,9 @@
 # MCP Setup Guide
 
+To give an assistant access to a single connection between selected excerpts,
+use the [dedicated read-only idea thread server](idea-threads.md). The general
+server below has access to the broader collection.
+
 Sheaf exposes its full knowledge layer via the **MCP (Model Context Protocol)**, enabling any MCP-compatible Agent to search, collect, and crystallize knowledge.
 
 ## Quick Start

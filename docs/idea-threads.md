@@ -1,0 +1,86 @@
+# Idea threads (local preview)
+
+Save a few exact words now. Later, connect them to a question and carry the
+selected evidence into another conversation. This preview runs offline with
+explicitly selected excerpts. The owner can enter a connection suggested by
+an assistant. Search matches terms against those saved connections. Fresh
+cross-topic suggestions still require someone to propose the connection.
+
+## Try it
+
+From a checkout with this version installed, run `python examples/idea_threads.py`.
+The example uses made-up conversations and a disposable directory. It shows
+a suggestion, a quotation, limited agreement, a correction and revoked access.
+
+For an owner session in PowerShell, use a private data directory outside
+the project. Set the same absolute directory for subsequent sessions.
+These examples use synthetic text. Pipe private text as UTF-8 into
+`save` without `--text` to keep it out of command history.
+
+```powershell
+$env:SHEAF_DATA_DIR = Join-Path $env:USERPROFILE ".sheaf/idea-demo"
+$env:SHEAF_LOAD_DOTENV = "0"
+$a = sheaf thread save --source practice --message 1 --speaker author --text "I got stuck without hints." | ConvertFrom-Json
+$b = sheaf thread save --source class --message 7 --speaker assistant --kind proposal --text "Try a new problem." | ConvertFrom-Json
+$link = sheaf thread link --question "Can I solve this alone?" --refs $a.id $b.id --reason "Hints may mask a gap." --limit "Check whether the tools changed." | ConvertFrom-Json
+sheaf thread recall "solve this alone"
+sheaf thread read $link.id
+$c = sheaf thread save --source review --message 1 --speaker author --text "Try it only on a new example." | ConvertFrom-Json
+sheaf thread stance $link.id --evidence $c.id --action accept --scope "New examples only"
+sheaf thread preview $link.id
+```
+
+- Use a distinct source/message pair for each utterance. Repeating identical
+  input returns its existing ID. Changed text creates a revision. For an
+  intentional revert or a speaker correction, pass `--replaces CURRENT_ID`.
+  Revisions retire dependent links. `history SOURCE [--message KEY]` shows
+  still-verifiable versions. Use `--at` with an ISO timestamp including a
+  time zone if known. Missing original times stay unknown.
+- Add `--entry ENTRY_ID` to check a selected passage against the existing
+  Entry and its stored raw text. Supply the exact excerpt, including line
+  endings. Each later read checks the source again. A replaced file can
+  require re-selection even when its words are unchanged.
+- The first selected expression is the lead quote. `--proposer` defaults
+  to `assistant`. Only an explicit owner command associates an author's
+  note with a decision. Check the meaning yourself. The tool checks the
+  speaker and kind, and cannot infer agreement. Use a fresh note with
+  `--action correct` for a change of mind. `withdraw REF` clears endorsement.
+- `unlink REF` removes a connection, retaining the originals. `forget SOURCE`
+  removes that entire source from the thread database, including its revisions,
+  invalidating dependent links or judgments. Upstream chats, legacy Entries,
+  earlier exports and copies already delivered remain under separate control.
+
+## Give a second assistant access
+
+Inspect `sheaf thread preview REF` before granting access. It includes the
+question, rationale, limitation, selected quotes and their source labels,
+and the current decision with its evidence. Use non-sensitive source labels.
+Run `sheaf thread grant REF` privately to obtain a bearer token. Configure
+a dedicated stdio server in a trusted launcher with:
+
+- command `python`, arguments `-m sheaf_ai.threads.server`
+- environment `SHEAF_DATA_DIR` set to the owner's absolute data directory
+  and `SHEAF_THREAD_TOKEN` set to the token for this connection.
+
+Keep the token out of chat, source control and logs. Give the assistant only
+the protocol stream. A client with shell access as the owner, direct file
+access or the general Sheaf endpoint can have broader powers. Use host
+isolation when the client is untrusted. The two tools are
+`sheaf_thread_recall(query)` and `sheaf_thread_read(ref)`. A miss or a
+denied read yields JSON null. Changes to the stance invalidate previous
+grants. `sheaf thread revoke REF` retires every token for that link for
+subsequent requests. A read that detects a missing or changed Entry retires
+affected grants. Changes completely reversed between checks can go unnoticed.
+
+## Storage and rollback
+
+The separate `idea-threads.sqlite3` in the data directory stores plaintext
+and token digests. SQLite serializes writes. The service needs write access
+to retire stale grants and to coordinate legacy Entry reads. Close clients
+and stop writes before backing up. Revoke grants before making a backup
+intended for restore. Restore offline, clear old grants before reconnecting
+clients, and recheck Entry excerpts. `sheaf thread export` emits private JSON
+of available connections with their decision histories. Use `history` for
+unlinked material. To roll back, remove the dedicated client registration,
+keep a private copy of the database and return to the earlier package.
+The earlier collection format needs no migration.
