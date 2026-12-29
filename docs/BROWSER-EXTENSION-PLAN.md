@@ -2,7 +2,7 @@
 
 Updated: 2026-10-07. This is a bounded extension work plan within PF-01/02/03,
 not a second product roadmap. The extension and Python package have independent
-versions. The current source declares extension 0.4.0 and core 0.7.0; no new
+versions. The October baseline declared extension 0.4.0 and core 0.7.0; no new
 release or store submission is implied by this plan.
 
 ## Existing foundation and historical plans

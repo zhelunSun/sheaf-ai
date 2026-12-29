@@ -27,20 +27,7 @@ jobs:
           python -m pip install ".[dev]"
 
       - name: Verify tag matches project version
-        shell: bash
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          import tomllib
-
-          tag = os.environ["GITHUB_REF_NAME"]
-          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-          expected_tag = f"v{version}"
-          if tag != expected_tag:
-              raise SystemExit(f"Release tag {tag!r} does not match pyproject version {version!r}; expected {expected_tag!r}")
-          print(f"Release identity verified: {tag} == pyproject {version}")
-          PY
+        run: python scripts/release/check_version.py --tag "$GITHUB_REF_NAME"
 
       - name: Verify tagged commit belongs to main
         shell: bash
@@ -62,6 +49,9 @@ jobs:
 
       - name: Build package
         run: python -m build
+
+      - name: Check built package identity
+        run: python scripts/release/check_version.py --tag "$GITHUB_REF_NAME" --dist dist
 
       - name: Smoke-test fresh wheel install
         shell: bash

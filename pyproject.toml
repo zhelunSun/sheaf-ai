@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sheaf-ai"
-version = "0.7.0"
-description = "Sheaf — Your personal knowledge layer. Paste a link, AI does the rest."
+version = "0.8.0.dev0"
+description = "Keep a thought with its sources and pick it up later across assistants."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}

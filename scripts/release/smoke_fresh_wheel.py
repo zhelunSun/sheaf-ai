@@ -4,8 +4,7 @@
 The script is intentionally standard-library-only so the release workflow can
 run it before Sheaf (or its development dependencies) is installed globally.
 It creates a temporary virtual environment, installs the supplied wheel, then
-checks the installed distribution metadata, both CLI entry points, and a real
-JSON-RPC exchange with the stdio MCP server.
+checks the installed metadata, CLI, browser asset and both stdio MCP endpoints.
 """
 
 from __future__ import annotations
@@ -42,17 +41,20 @@ def _run(
     input_text: str | None = None,
     timeout: int = 120,
 ) -> subprocess.CompletedProcess[str]:
-    completed = subprocess.run(
+    # Send exact UTF-8 bytes, including mixed line endings on Windows.
+    raw = subprocess.run(
         command,
         cwd=cwd,
         env=env,
-        input=input_text,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        input=input_text.encode("utf-8") if input_text is not None else None,
         capture_output=True,
         timeout=timeout,
         check=False,
+    )
+    completed = subprocess.CompletedProcess(
+        raw.args, raw.returncode,
+        raw.stdout.decode("utf-8", errors="replace"),
+        raw.stderr.decode("utf-8", errors="replace"),
     )
     if completed.returncode != 0:
         rendered = " ".join(command)
@@ -106,6 +108,7 @@ def _isolated_env(home: Path) -> dict[str, str]:
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
     env.pop("SHEAF_MCP_TOOLS", None)
+    env.pop("SHEAF_THREAD_TOKEN", None)
     for key in list(env):
         if key.endswith("API_KEY"):
             env.pop(key)
@@ -169,13 +172,16 @@ def _assert_cli(
         raise SmokeFailure("CLI --help output does not contain a usage line")
 
 
-def _assert_stdio_mcp(
-    mcp_cli: Path,
+def _mcp_call(
+    command: list[str],
     expected_version: str,
     *,
+    server: str,
+    tools: set[str],
+    call: dict,
     cwd: Path,
     env: dict[str, str],
-) -> None:
+) -> dict:
     requests = [
         {
             "jsonrpc": "2.0",
@@ -193,17 +199,11 @@ def _assert_stdio_mcp(
             "params": {},
         },
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
-        {
-            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
-            "params": {
-                "name": "sheaf_search",
-                "arguments": {"query": "isolated installation smoke", "mode": "quick"},
-            },
-        },
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": call},
     ]
     input_text = "".join(json.dumps(request) + "\n" for request in requests)
     completed = _run(
-        [str(mcp_cli)],
+        command,
         cwd=cwd,
         env=env,
         input_text=input_text,
@@ -230,8 +230,10 @@ def _assert_stdio_mcp(
             raise SmokeFailure(f"MCP request {request_id} failed: {response['error']}")
 
     initialize = responses[1].get("result", {})
+    if initialize.get("protocolVersion") != "2025-06-18":
+        raise SmokeFailure(f"Unexpected {server} MCP protocol version")
     server_info = initialize.get("serverInfo", {})
-    if server_info.get("name") != "sheaf":
+    if server_info.get("name") != server:
         raise SmokeFailure(f"Unexpected MCP server info: {server_info}")
     if server_info.get("version") != expected_version:
         raise SmokeFailure(
@@ -239,20 +241,76 @@ def _assert_stdio_mcp(
             f"expected {expected_version}, got {server_info.get('version')}"
         )
 
-    tools = responses[2].get("result", {}).get("tools", [])
-    tool_names = {tool.get("name") for tool in tools}
-    if tool_names != CORE_TOOLS:
+    catalog = responses[2].get("result", {}).get("tools", [])
+    tool_names = {tool.get("name") for tool in catalog}
+    if tool_names != tools or len(catalog) != len(tools):
         raise SmokeFailure(
-            f"Default MCP tool surface mismatch: expected {sorted(CORE_TOOLS)}, "
+            f"{server} tool surface mismatch: expected {sorted(tools)}, "
             f"got {sorted(name for name in tool_names if name)}"
         )
+    return responses[3].get("result", {})
 
-    search_result = responses[3].get("result", {})
+
+def _assert_stdio_mcp(
+    mcp_cli: Path,
+    expected_version: str,
+    *,
+    cwd: Path,
+    env: dict[str, str],
+) -> None:
+    search_result = _mcp_call(
+        [str(mcp_cli)], expected_version, server="sheaf", tools=CORE_TOOLS,
+        call={"name": "sheaf_search",
+              "arguments": {"query": "isolated installation smoke", "mode": "quick"}},
+        cwd=cwd, env=env,
+    )
     search_data = search_result.get("structuredContent", {})
     if search_result.get("isError") or search_data.get("results") != []:
         raise SmokeFailure(f"Isolated read-only MCP search failed: {search_result}")
     if search_data.get("semantic_backend") != "disabled":
         raise SmokeFailure("Read-only smoke must not invoke an embedding provider")
+
+
+def _assert_idea_threads(
+    python: Path, cli: Path, expected_version: str, *, cwd: Path, env: dict[str, str],
+) -> None:
+    asset = _run(
+        [str(python), "-c", "from importlib.resources import files; "
+         "print('<html' in files('sheaf_ai.threads').joinpath('desk.html').read_text('utf-8'))"],
+        cwd=cwd, env=env,
+    )
+    if asset.stdout.strip() != "True":
+        raise SmokeFailure("Installed Idea Threads desk HTML is missing or invalid")
+
+    def thread(*args: str, text: str | None = None):
+        result = _run([str(cli), "thread", *args], input_text=text, cwd=cwd, env=env, timeout=30)
+        try:
+            return json.loads(result.stdout)
+        except json.JSONDecodeError as exc:
+            raise SmokeFailure("Idea Threads CLI returned invalid JSON") from exc
+
+    excerpt = "先看示范。\r\n独立完成一次。\n"
+    saved = thread("save", "--source", "sample", "--message", "1", text=excerpt)
+    history = thread("history", "sample", "--message", "1")
+    if (len(history) != 1 or not saved.get("id") or history[0].get("id") != saved["id"]
+            or history[0].get("text") != excerpt):
+        raise SmokeFailure("Offline Idea Threads excerpt did not round-trip exactly")
+
+    # Seed a matching owner link so an accidental unscoped fallback would return private text.
+    query = "installation smoke"
+    link = thread("link", "--question", query, "--refs", saved["id"],
+                  "--reason", "Same exercise", "--limit", "Different tools")
+    recalled = thread("recall", query)
+    if not recalled or recalled.get("id") != link["id"]:
+        raise SmokeFailure("Owner could not retrieve the control link before the restricted read")
+    result = _mcp_call(
+        [str(python), "-m", "sheaf_ai.threads.server"], expected_version,
+        server="sheaf-threads", tools={"sheaf_thread_recall", "sheaf_thread_read"},
+        call={"name": "sheaf_thread_recall", "arguments": {"query": query}},
+        cwd=cwd, env=env,
+    )
+    if result != {"content": [{"type": "text", "text": "null"}]}:
+        raise SmokeFailure("Thread recall without a grant must return only JSON null")
 
 
 def parse_args() -> argparse.Namespace:
@@ -316,6 +374,8 @@ def main() -> int:
         print("[smoke] sheaf CLI: PASS")
         _assert_stdio_mcp(mcp_cli, expected_version, cwd=run_dir, env=env)
         print("[smoke] sheaf-mcp stdio: PASS")
+        _assert_idea_threads(python, cli, expected_version, cwd=run_dir, env=env)
+        print("[smoke] Idea Threads asset, offline capture and restricted stdio: PASS")
 
     print("[smoke] fresh-wheel gate: PASS")
     return 0

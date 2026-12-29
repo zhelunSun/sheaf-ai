@@ -79,6 +79,7 @@ jobs:
           python evals/core-algorithms/run_offline_eval.py --compact
           python -m ruff check sheaf_ai sheaf_cards tests scripts/smoke-pre-release.py scripts/llm_depth_test.py scripts/release evals/evidence-governed-memory evals/core-algorithms
           python -m build
+          python scripts/release/check_version.py --dist dist
           wheel="$(find dist -maxdepth 1 -type f -name '*.whl' -print -quit)"
           test -n "$wheel"
           python scripts/release/smoke_fresh_wheel.py --wheel "$wheel"

@@ -45,6 +45,9 @@ jobs:
       - name: Build check
         run: python -m build
 
+      - name: Check source, changelog, CLI and distribution versions
+        run: python scripts/release/check_version.py --dist dist
+
       - name: Fresh wheel smoke
         if: matrix.python-version == '3.11' || runner.os == 'Windows'
         shell: python

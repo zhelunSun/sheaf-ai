@@ -33,6 +33,7 @@ Run these before opening a PR:
 python -m pytest tests -q -ra
 python -m ruff check --config pyproject.toml sheaf_ai sheaf_cards tests
 python -m build
+python scripts/release/check_version.py --dist dist
 ```
 
 On locked-down Windows environments, pytest may need an explicit workspace temp directory:
@@ -60,6 +61,11 @@ For the file-write protocol, recovery procedure and deployment limits, see
 [Local reliability and recovery](docs/LOCAL-RELIABILITY.md).
 
 ## Pull Requests
+
+Use the [version lifecycle](docs/RELEASE-LIFECYCLE.md) to distinguish
+development snapshots, test builds and releases. Tie each milestone to a
+user outcome. For Idea Threads the current outcome is picking up an earlier
+thought with its source, revision history and access limits intact.
 
 - Keep changes scoped to one behavior or subsystem.
 - Add or update tests for user-visible behavior.
