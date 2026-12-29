@@ -282,6 +282,30 @@ def _assert_idea_threads(
     if asset.stdout.strip() != "True":
         raise SmokeFailure("Installed Idea Threads desk HTML is missing or invalid")
 
+    # Exercise the installed modules outside the checkout. This catches a
+    # wheel accidentally relying on evaluation code or an optional model.
+    probe = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from sheaf_ai.threads.desk import _DELIVERY, seed_collection
+from sheaf_ai.threads.lookup import lookup, capture
+from sheaf_ai.threads.store import ThreadStore
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    seed_collection(root)
+    store = ThreadStore(root)
+    assert not lookup(store, _DELIVERY, 'personal')['suggestion']
+    hit = lookup(store, _DELIVERY, 'all')
+    assert not hit['matches'] and not hit['partial']
+    q = hit['suggestion']['quote']
+    saved = capture(store, _DELIVERY, 'all', q['id'], 'link')
+    found, = lookup(ThreadStore(root), '1%', 'personal')['matches']
+    assert found['text'] == q['text'] and found['id'] == saved['quote']['id']
+    assert store.read(saved['saved']['id'], token='unauthorized') is None
+"""
+    _run([str(python), "-c", probe], cwd=cwd, env=env)
+
     def thread(*args: str, text: str | None = None):
         result = _run([str(cli), "thread", *args], input_text=text, cwd=cwd, env=env, timeout=30)
         try:

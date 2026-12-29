@@ -25,7 +25,7 @@
 
 > “the privilege of forgetting” — Vannevar Bush，[《As We May Think》第八节](https://www.w3.org/History/1945/vbush/vbush8.shtml)，1945 年。能放心忘掉眼下用不上的事，前提是需要时还有办法找回来。
 
-## 试一次 Idea Threads（开发预览）
+## 试一次 Idea Threads（0.8 Alpha 候选）
 
 在这个分支的源码目录中，用 Python 3.10+ 的虚拟环境运行以下命令。演示用虚构资料，运行时无需模型密钥。停止服务时清空演示库。
 
@@ -34,7 +34,11 @@ python -m pip install -e .
 sheaf thread desk
 ```
 
-试着问“没有提示时，怎么确认自己已经独立掌握了算法？”看一条厨房里的经历能否给你启发。点击“留下联系”，再回查原话。保留一个类比只代表值得回看，作者立场需要单独记录。当前发现使用有限的本地规则，会漏掉好线索，也会误连。[使用自己的资料与限制授权](docs/idea-threads.md) · [产品方向](docs/PRODUCT-DESIGN-INDEX.md) · [失败样例](evals/idea-threads/README.md)
+点「换个例子」切到第 4 题，试着找配送延误的原文。点「也查全部收藏」，会看到一条网页加载的类比，以及它为什么不能直接解释快递延误。
+
+选「只摘录这段」或「摘录并保留联系」，再搜「最慢的那 1%」。两种操作都能让你从手记和摘录里直接找回原话，后者还保留了原问题和类比理由。保留不代表认可，也不会给其他助手新增权限。
+
+默认按连续原文片段查找。类比依赖少量本地规则，换个说法就可能漏掉。需要跨会话保存时，用 `sheaf thread desk --library` 并确认资料库位置。[私人库与授权](docs/idea-threads.md) · [产品方向](docs/PRODUCT-DESIGN-INDEX.md) · [失败样例](evals/idea-threads/README.md)
 
 ## 使用已发布的收藏与检索工具
 

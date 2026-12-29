@@ -457,7 +457,8 @@ class TestSearchJSON:
         try:
             os.environ.update(env_updates)
             captured = io.StringIO()
-            with patch("sys.stdout", captured):
+            # Key enumeration is independent of SDK transport initialization.
+            with patch("sys.stdout", captured), patch("sheaf_ai.llm_client.get_client"):
                 _doctor()
         finally:
             for k, v in old.items():

@@ -1,15 +1,15 @@
-# Idea threads (local preview)
+# Idea threads (local Alpha candidate)
 
 Save a few exact words now. Later, connect them to a question and carry the
 selected evidence into another conversation. This preview runs offline with
 explicitly selected excerpts. The owner can enter a connection suggested by
-an assistant. Search matches terms against saved connections. The experimental
-discovery command can also propose a connection from an unlinked excerpt.
+an assistant. The desk can find unlinked notes directly. The separate
+recall command matches terms against connections you have already kept.
 
 ## Try discovery in a browser
 
 Run `sheaf thread desk` to open a Chinese-language demo on a random loopback
-port with three synthetic examples. Try changing the question, revealing
+port with four synthetic examples. Try changing the question, revealing
 the original wording, saving a connection, looking up a saved connection
 or dismissing a suggestion. Stop with Ctrl+C. The temporary examples and
 edits disappear on normal exit. Keeping a connection immediately shows the
@@ -22,6 +22,35 @@ database. New notes are saved under the source 随手记. The page can save
 notes and connections, so keep it with the owner. The restricted MCP server
 still exposes only previously granted connections. Saving a suggested link
 leaves the author's stance unknown and creates no grants.
+
+### Look up a passage before making a connection
+
+1. Enter a continuous phrase from a note or excerpt. The desk checks current
+   revisions and returns up to five matching passages. Case and line ending
+   differences are ignored. Punctuation and internal spacing matter. A
+   paraphrased request for a fact can miss even when the fact is present.
+2. Select **也查全部收藏** to scan indexed local articles too. A new question
+   starts with the personal scope. Only checked raw text can be a quotation.
+   A partial search is marked when unreadable or invalid material is detected.
+   Files missing from the index may still be invisible. Each expansion scans
+   the collection and may be slow. No embedding or model service is involved.
+3. In the absence of a literal match, the desk may show one analogy. It
+   considers dependence on assistance, a metric versus its outcome, a changed
+   assumption, and faster averages with slower tail cases. It can miss
+   negation or a distant correction. Verify the source before relying on it.
+   Long lines over 800 characters are searched for literal excerpts only.
+4. **只摘录这段** stores the displayed passage as a quotation. **摘录并保留联系**
+   also stores the question, reason and limitation. Both actions verify the
+   source again and save to the same local database. To find the passage
+   next time, reopen the same library and search for words from the quotation.
+   Removing the connection leaves its excerpt searchable. A changed source
+   may require a new selection. The speaker of an article is unknown by default.
+
+The private desk shows the resolved path under **查看资料库位置**. Set
+`SHEAF_DATA_DIR` to that absolute path when starting from another directory.
+The existing CLI `discover` and `recall` and restricted MCP server retain
+their separate behavior. Expanding a desk search never expands an MCP grant.
+For a reproducible browser check see [offline replays](../evals/idea-threads/README.md).
 
 For the same workflow in a terminal, run `sheaf thread discover "QUESTION"`.
 Given a returned `quote.id`, use `sheaf thread keep "QUESTION" ID` or
@@ -81,7 +110,9 @@ sheaf thread preview $link.id
   `--action correct` for a change of mind. `withdraw REF` clears endorsement.
 - `unlink REF` removes a connection, retaining the originals. `forget SOURCE`
   removes that entire source from the thread database, including its revisions,
-  invalidating dependent links or judgments. Upstream chats, legacy Entries,
+  invalidating dependent links or judgments. This includes all notes if you
+  name the shared source 随手记. Desk excerpts use a title prefixed with the
+  article ID to keep identically titled sources separate. Upstream chats, legacy Entries,
   earlier exports and copies already delivered remain under separate control.
 
 ## Give a second assistant access

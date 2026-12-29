@@ -25,7 +25,7 @@ You remember what you decided. Can you find the objection that almost changed yo
 
 > “the privilege of forgetting” — Vannevar Bush, [As We May Think, section 8](https://www.w3.org/History/1945/vbush/vbush8.shtml), 1945.
 
-## Try Idea Threads (development preview)
+## Try Idea Threads (0.8 Alpha candidate)
 
 From a checkout of this branch, use a Python 3.10+ virtual environment. The Chinese-language demo runs offline with synthetic notes and needs no API key. Stopping the service clears the demo library.
 
@@ -34,7 +34,9 @@ python -m pip install -e .
 sheaf thread desk
 ```
 
-The first example asks how to check independent mastery of an algorithm. An old cooking note suggests what to try when you put the instructions away. Keep the connection, then check its source. Endorsement requires a separate decision. Local rules can miss connections or suggest spurious ones. [Use your own library and scope access](docs/idea-threads.md) · [Failure cases](evals/idea-threads/README.md)
+In example 4, expand the search to local articles with **也查全部收藏**. A web performance note offers an analogy for delivery times, with a reason to be cautious. Choose **只摘录这段** to save the passage or **摘录并保留联系** to keep the question and explanation too. Search for `最慢的那 1%` to find it in your excerpts.
+
+The desk searches for a continuous phrase. Analogy suggestions use narrow offline patterns and often miss paraphrases. For persistent notes use `sheaf thread desk --library` and check the displayed library location. [Access and storage](docs/idea-threads.md) · [Failure cases](evals/idea-threads/README.md)
 
 ## Published collection and search tools
 

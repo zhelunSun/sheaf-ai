@@ -37,7 +37,9 @@ jobs:
         run: python evals/core-algorithms/run_offline_eval.py --compact
 
       - name: Report idea retrieval diagnostics
-        run: python evals/idea-threads/compare.py
+        run: |
+          python evals/idea-threads/compare.py
+          python evals/idea-threads/review_analogies.py
 
       - name: Lint
         run: python -m ruff check --config pyproject.toml sheaf_ai sheaf_cards tests scripts/smoke-pre-release.py scripts/llm_depth_test.py scripts/release evals/evidence-governed-memory evals/core-algorithms evals/output-contract-regression evals/idea-threads
