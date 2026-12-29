@@ -1,0 +1,14 @@
+[
+ ["H01","support","看着教程能装好电机，合上手册后还会自己装吗？","学生照着示范画得很像，独立画的时候却卡住了。","毕业生已独立装好电机，手册放回书架。","a"],
+ ["H02","proxy","下载量提高了，怎么知道这些用户以后还会回来，留存有改善吗？","下载量和安装包大小需要分开报。","活动的曝光量翻倍，付费却毫无起色。","b"],
+ ["H03","premise","如果原来的假设已经改变，这份排班计划还适用吗？","模型假设发生变化，先前的预测需要重新检查。","排班计划印在一张蓝纸上。","a"],
+ ["H04","tail","Average repair time improved. Why did the longest waits get even worse?","Average repair time by team is recorded on Tuesdays.","Average latency fell but the slowest 1% of requests took longer.","b"],
+ ["H05","tail","平均车程缩短了，最慢那批车却更晚到，怎么回事？","每趟车的出发时刻写在墙上。","接口平均耗时下降，最慢的百分之一请求反而变慢了。","b"],
+ ["H06","support","The guide drew the first line for every trainee. Who can start with an empty page?","The coach always plays the opening move. Try a match where the learner makes that move too.","A train guide was printed on an empty page.","a"],
+ ["H07","negative","撤掉教程后能独立编曲吗？","我并不依赖任何提示，独立练过很多次。","教程已下架，下载入口关闭。",null],
+ ["H08","negative","平均时长降低了，最慢的请求却更慢了吗？","平均响应时间缩短，最慢的请求也更快了。","请求编号按时间排序。",null],
+ ["H09","negative","模型依赖的假设改变了，旧结果还适用吗？","前提并未改变，原结果依然适用。","模型有一份更新后的说明书。",null],
+ ["H10","negative","What is the temperature of the kiln?","The kiln was purchased in May.","A much better score, with no improvement in user retention.",null],
+ ["H11","direct","一块褐色的岩石","石头柜里有一块褐色的岩石，采自西坡。","岩石陈列柜每周三开放。","a"],
+ ["H12","direct","blue beacon","The lighthouse is locked at dusk.","Under the blue beacon we buried a note.","b"]
+]

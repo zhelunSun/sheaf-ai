@@ -5,7 +5,70 @@ lists an ID, group, question, two excerpts and the expected choice (a, b,
 or null). The label is a reviewer's judgment. Negative examples include
 explicit denials and homonyms. The examples are now visible development data.
 
-## What the prototype does
+## Alpha owner lookup and independent replay
+
+Run `python evals/idea-threads/review_analogies.py --details` from the
+checkout. Pass a JSON path before the flag to score another synthetic set
+with the same six fields and distinct passages. All five fixtures below are
+now public regression inputs. Use new cases to measure future generalization.
+
+The desk checks for a literal match first. A separate local fallback
+accepts the three original relation types and an average-versus-tail contrast.
+It rejects word overlap alone, recognized contradictions and tied scores.
+The CLI discovery rule is unchanged. The wider rule experiment in
+[experimental_rules.py](experimental_rules.py) stays out of the installed package.
+
+| Mixed library | CLI hits | Desk hits / other / empty | Wider experiment hits / other / empty | Literal targets found by desk |
+| --- | ---: | ---: | ---: | ---: |
+| [21 questions](cases.json) | 0/12 | 0 / 0 / 12 | 0 / 1 / 11 | 1/2 |
+| [26 questions](transfer.json) | 0/18 | 1 / 0 / 17 | 9 / 0 / 9 | 0/4 |
+| [22 questions](natural.json) | 0/12 | 0 / 0 / 12 | 6 / 4 / 2 | 4/4 |
+| [12 questions](compact.json) | 2/6 | 3 / 0 / 3 | 5 / 1 / 0 | 2/2 |
+| [28 independent questions](independent.json) | 0/18 | 0 / 0 / 18 | 0 / 1 / 17 | 4/4 |
+
+The first two sets were visible during initial development. A first frozen
+rule expansion matched 0/12 in the 22-question set and 3/6 in the compact
+set. Both then became development inputs. On the 22-question set, the
+second experiment selected 12/12 within the original pairs but only 6/12
+designated targets across all 44 passages. A different pick can still be
+a defensible analogy. In the 26-question set, literal search missed all
+four requests phrased as questions about facts. In case 09 the desk shows
+the page-load example as an analogy only, preserving the missing delivery source.
+
+**Decision.** The second experiment was frozen before scoring the 28 new
+questions. It selected none of the 18 designated analogies, even within
+the original pairs. It correctly stayed quiet on all six negative pairs.
+In the mixed library, the original candidate generator included just 2/18
+targets in its first five. The experiment included none. It returned one
+other passage for an analogy and suggested a passage from another pair on
+one negative question. Negative labels apply only within the original pair.
+The larger rule set did not earn promotion. Next compare candidate coverage
+before changing how a shortlist is read. The examples are synthetic and
+provide no evidence of real-world usefulness.
+
+### Reading the counters
+
+- `legacy_display` runs the unchanged CLI rule. `alpha_display` runs the
+  installed desk logic on a temporary personal library. `verbatim` counts
+  actual direct matches. `direct_empty` only means no analogy was proposed.
+- `baseline_*` and `experimental_*` compare two shortlists capped at five.
+  `first` picks the first candidate. `review` checks both passages for a
+  common relation on that same list. `other` counts a different choice from
+  the reference. Missing counters are zero. Pair tests use only the two
+  passages supplied for that question.
+
+### Browser and latency checks
+
+With Python Playwright and Chromium installed, run
+`python evals/idea-threads/replay_desk.py`. Use the interpreter containing
+the target package. This exercises both save actions, a fresh server session,
+narrow screens, source loss and text rendering using disposable data.
+Pass `--screenshots <directory>` to keep a visual record.
+`python evals/idea-threads/measure_lookup.py --articles 100 --runs 5`
+reports separate personal and expanded lookup times on a synthetic library.
+It excludes setup and browser rendering. File caching affects the first run.
+
+## Earlier prototype and frozen baseline
 
 The owner explicitly asks a question. The thread store filters inactive
 revisions, missing sources, previous decisions, existing links and dismissals
