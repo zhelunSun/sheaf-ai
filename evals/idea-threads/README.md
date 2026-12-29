@@ -47,6 +47,46 @@ matched 21/21 including abstentions. That check supplied the relevant passage
 on every positive case. It does not measure retrieval, explanation quality,
 personal usefulness or an integrated model feature.
 
+## A second test with a fixed five-passage budget
+
+Run `python evals/idea-threads/compare.py --details`. Each dataset supplies
+its own shuffled pool. The retrieval functions see opaque IDs and texts.
+For each question we look for a preselected target among at most five
+candidates, before the display threshold. The baseline sorts the existing
+pattern and term candidates. The lexical channel weights rare shared terms.
+The relation channel looks for pairs of roles in short spans. Fusion adds
+their reciprocal ranks with offset 10. Equal scores use a stable text hash
+for this diagnostic. The actual single-suggestion path abstains on ties.
+
+| Candidates | Development analogies (42 passages) | New analogies (52 passages) | New analogies ranked first | New direct lookups in top five |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 7/12 | 15/18 | 5/18 | 4/4 |
+| Lexical | 0/12 | 15/18 | 5/18 | 4/4 |
+| Relation | 11/12 | 0/18 | 0/18 | 0/4 |
+| Fusion | 10/12 | 15/18 | 4/18 | 4/4 |
+
+An independent author prepared [26 transfer questions](transfer.json) before
+seeing the implementation. Both the ranking code and this test set were fixed
+before scoring. They are now public development fixtures. The full pool has
+other plausible analogies, so a target miss can still be a useful suggestion.
+For example, case 01 asks about teaching a novice to take the first step.
+The specified target is a woodworker's first cut. A different example about
+finding flaws without pre-marked locations also addresses dependence on help.
+
+Fusion gains on the original cases did not carry over. The relation channel
+selected the same distractor for three queries. All three analogies with
+no shared terms were missed by the baseline (01, 03, 16). One hit (06)
+depends on the tie break. The production display rule returned nothing for
+all 26 queries, including all 22 positive cases. On the mixed pool, 24 queries
+fell below the rule threshold and two had tied leaders. Having candidates for each
+of the four negative questions does not by itself imply a false suggestion.
+
+**Decision.** Keep the experiment outside the default path. Evaluate semantic
+selection on the same shortlists before widening them. Include a separate test
+for zero shared terms, and distinguish "find the particular note" from
+"offer a useful analogy" when assigning labels. Track missed positives as
+well as false suggestions.
+
 ## What to compare next
 
 1. Keep this baseline. On a fresh set compare lexical, local semantic, and
