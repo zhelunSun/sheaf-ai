@@ -41,7 +41,7 @@ def _action(store, demo, action, data):
     if action == "discover" and data.keys() == {"query"}:
         return store.discover(data["query"])
     if action in {"keep", "dismiss", "restore"} and data.keys() == {"query", "id"}:
-        decision = store.decide(data["query"], data["id"], action)
+        decision = store.decide(data["query"], data["id"], action, include_saved=True)
         if decision is None:
             raise LookupError
         return {"ok": True, **decision}

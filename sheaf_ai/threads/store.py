@@ -274,7 +274,7 @@ class ThreadStore:
         with self._db() as db:
             return self._suggest(db, query)
 
-    def decide(self, query, expression, action):
+    def decide(self, query, expression, action, *, include_saved=False):
         """Re-evaluate against the current sources in the same transaction as the decision."""
         _check(query, expression)
         if action not in ("keep", "dismiss", "restore"):
@@ -294,7 +294,15 @@ class ThreadStore:
             if action == "dismiss":
                 db.execute("INSERT INTO dismissals VALUES(?,?)", (_question_key(query), expression))
                 return {"dismissed": True}
-            return self._link(db, query, [expression], current["reason"], current["limitation"], "assistant")
+            decision = self._link(db, query, [expression], current["reason"], current["limitation"], "assistant")
+            if include_saved:
+                # Read back this exact selection in the write transaction. Failed
+                # readback must roll back the link as well.
+                view = self._view(db, decision["id"])
+                if view is None:
+                    raise ValueError("Selection changed during save")
+                decision["saved"] = self._summary(view)
+            return decision
 
     def unlink(self, ref):
         with self._db(write=True) as db:
@@ -390,6 +398,13 @@ class ThreadStore:
         with self._db(write=True) as db:
             return {"revoked": db.execute("DELETE FROM grants WHERE link=?", (ref,)).rowcount}
 
+    @staticmethod
+    def _summary(view):
+        result = {k: view[k] for k in ("id", "question", "reason", "limitation", "proposer")}
+        result["quote"] = view["quotes"][0]
+        result["stance"] = {k: v for k, v in view["stance"].items() if k != "evidence"}
+        return result
+
     def recall(self, query, *, token=None):
         _check(query)
         if not self.path.exists():
@@ -415,9 +430,7 @@ class ThreadStore:
                 score = 1 + len(overlap) + 2 * len(terms & _words(question)) + 100 * exact
                 if score > top:
                     top = score
-                    best = {k: view[k] for k in ("id", "question", "reason", "limitation", "proposer")}
-                    best["quote"] = view["quotes"][0]
-                    best["stance"] = {k: v for k, v in view["stance"].items() if k != "evidence"}
+                    best = self._summary(view)
         return best
 
     def export(self):

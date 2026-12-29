@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from sheaf_ai.threads.desk import _EXAMPLES, local_server, seed
+from sheaf_ai.threads.desk import _EXAMPLES, _action, local_server, seed
 from sheaf_ai.threads.store import ThreadStore
 
 
@@ -34,6 +34,42 @@ def test_decision_is_scoped_and_never_infers_consent(tmp_path):
     assert store.discover(question) is None
     store.withdraw(link["id"])
     assert store.discover("撤掉提示之后可以独立操作吗？") is None
+
+
+def test_keep_reads_exact_selected_link_even_when_question_already_has_an_answer(tmp_path, monkeypatch):
+    store = ThreadStore(tmp_path)
+    seed(store)
+    question = _EXAMPLES[0][0]
+    existing = store.save("Unrelated decision", "review", "1")
+    store.link(question, [existing["id"]], "unrelated", "scope")
+    choice = store.discover(question)["quote"]
+    # Another owner action can arrive between commit and the HTTP response.
+    decide = store.decide
+
+    def interleaved(*args, **kwargs):
+        decision = decide(*args, **kwargs)
+        store.link(question, [existing["id"]], "other explanation", "other scope")
+        return decision
+
+    monkeypatch.setattr(store, "decide", interleaved)
+    result = _action(store, True, "keep", {"query": question, "id": choice["id"]})
+    assert result["ok"] and result["saved"]["id"] == result["id"]
+    assert result["saved"]["quote"] == choice
+    assert result["saved"]["stance"] == {"action": "unknown"}
+    assert "changes" not in result["saved"]
+
+
+def test_keep_rolls_back_when_source_disappears_during_readback(tmp_path, monkeypatch):
+    store = ThreadStore(tmp_path)
+    seed(store)
+    question = _EXAMPLES[0][0]
+    choice = store.discover(question)["quote"]
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "_view", lambda *args: None)
+        with pytest.raises(ValueError, match="Selection changed"):
+            _action(store, True, "keep", {"query": question, "id": choice["id"]})
+    assert store.export() == []
+    assert store.discover(question)["quote"] == choice
 
 
 def test_stale_suggestion_does_not_persist(tmp_path):

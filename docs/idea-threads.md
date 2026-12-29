@@ -12,7 +12,9 @@ Run `sheaf thread desk` to open a Chinese-language demo on a random loopback
 port with three synthetic examples. Try changing the question, revealing
 the original wording, saving a connection, looking up a saved connection
 or dismissing a suggestion. Stop with Ctrl+C. The temporary examples and
-edits disappear on normal exit. Use `--no-browser` to open the printed URL
+edits disappear on normal exit. Keeping a connection immediately shows the
+saved quotation, its original question and the current stance. Use
+“查找已留的联系” to retrieve it again. Use `--no-browser` to open the printed URL
 yourself. Keep that URL private because it contains this session's key.
 
 Use `sheaf thread desk --library` explicitly for the owner's local thread

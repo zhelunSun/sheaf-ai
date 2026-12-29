@@ -8,7 +8,7 @@
 
 <h1 align="center">Sheaf</h1>
 
-<p align="center"><b>Your sources and judgments, ready for your agent. Help deciding what deserves your own reading.</b></p>
+<p align="center"><b>Set a thought aside. Pick it up later with the original words, the counterexample, and what changed your mind.</b></p>
 
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
@@ -19,14 +19,24 @@
 
 ---
 
-Sheaf is building **personal knowledge infrastructure for the agent era**. Today it organizes saved sources into a local, searchable, source-linked library that agents can access. Saving signals interest; it does not establish agreement, correctness, or a complete model of your judgment. Local-first and open-source.
+You remember what you decided. Can you find the objection that almost changed your mind?
 
-> A **sheaf** is a bundle of harvested grain. Sheaf gathers deliberately chosen sources into knowledge that remains tied to its evidence.
+**Sheaf** stores selected excerpts locally. Ask a new question and it can bring back one passage, a possible connection, and a reason the analogy might break down. Keep the connection, revise your view or give another assistant access to just that thread.
 
-> **Product direction:** Save naturally, let your existing agent reuse relevant material, and get help deciding what to read yourself. Value should not depend on questionnaires, mandatory tagging, or teaching a taste profile. Reading suggestions, preference reuse, and a smoother source-checking flow are [planned work](docs/PRODUCT-FEATURES.md); the complete experience is not yet validated. See the [current product direction](docs/PRODUCT-DESIGN-INDEX.md) and [development plan](docs/NEXT-PHASE-PLAN.md).
+> “the privilege of forgetting” — Vannevar Bush, [As We May Think, section 8](https://www.w3.org/History/1945/vbush/vbush8.shtml), 1945.
 
+## Try Idea Threads (development preview)
 
-## Quick Start
+From a checkout of this branch, use a Python 3.10+ virtual environment. The Chinese-language demo runs offline with synthetic notes and needs no API key. Stopping the service clears the demo library.
+
+```bash
+python -m pip install -e .
+sheaf thread desk
+```
+
+The first example asks how to check independent mastery of an algorithm. An old cooking note suggests what to try when you put the instructions away. Keep the connection, then check its source. Endorsement requires a separate decision. Local rules can miss connections or suggest spurious ones. [Use your own library and scope access](docs/idea-threads.md) · [Failure cases](evals/idea-threads/README.md)
+
+## Published collection and search tools
 
 **1 · Install (works everywhere):**
 
@@ -275,7 +285,7 @@ application/domain/infrastructure boundaries and staged development plan.
 ## Requirements
 
 - **Python 3.10+**
-- An OpenAI-compatible API key
+- A provider key for model processing or embedding generation
 - Playwright Chromium *(optional, JS-heavy sites)*: `pip install -e ".[browser]" && playwright install chromium`
 
 ## Development
@@ -292,11 +302,8 @@ Extras: `.[dev]` for local dev, `.[server]` for the HTTP API, `.[browser]` for P
 
 ## Status & Chrome Extension
 
-Sheaf is early alpha. Collection, retrieval, and agent interfaces are implemented;
-their engineering checks do not establish continued user adoption. The current
-focus is a [low-effort, source-checkable product loop](docs/NEXT-PHASE-PLAN.md):
-save material, reuse it in real tasks, and test lightweight reading suggestions.
-Comparative quality, user value, and willingness to pay remain hypotheses.
+Sheaf is early alpha. We are testing when an earlier thought helps someone
+continue a task, and when it is better to stay quiet. [Development plan](docs/NEXT-PHASE-PLAN.md).
 
 A Chrome extension (`extension/`) adds one-click collect + search from any page: start the local API with `sheaf serve`, load `extension/` unpacked (Chrome → Manage Extensions → Developer mode), then `Alt+Shift+S` or right-click any page → "🌾 Collect with Sheaf".
 

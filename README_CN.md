@@ -8,7 +8,7 @@
 
 <h1 align="center">Sheaf</h1>
 
-<p align="center"><b>让你的 Agent 用上你挑选的资料和形成的判断，并帮助你决定哪些内容值得亲自读。</b></p>
+<p align="center"><b>放心放下没想完的事。下次带着原话、反例和改过的看法接着想。</b></p>
 
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
@@ -19,13 +19,24 @@
 
 ---
 
-**Sheaf**（/ʃiːf/，麦穗束）希望成为 **Agent 时代的个人知识基础设施**。当前版本把主动保存的来源整理为本地、可检索并可追溯的资料库，供 Agent 查找与引用。收藏表达关注，不等于认可来源结论，也不等于完整的个人判断。本地优先，开源。
+你记得上次决定了什么，还记得当时差点让你改主意的那个反例吗？
 
-> **Sheaf** 是一束收获的谷物。Sheaf 把用户主动选择的来源聚成知识，同时保留知识与证据的联系。
+**Sheaf** 把你选中的片段保存在本机。带着问题回来，可以看到一段原话、它可能相关的理由、类比可能失效的条件。你可以留下这条联系、修正判断，或把选定的部分交给另一个助手。
 
-> **产品方向：** 随手收藏，让已有 Agent 在实际任务中用上相关资料，并帮助选择值得亲读的内容。零额外反馈也应该有用，不要求填写问卷、逐条标注或先教系统品味。阅读建议、偏好复用和更顺畅的来源核查仍是[计划中的功能](docs/PRODUCT-FEATURES.md)，完整体验尚未验证。见[当前定位](docs/PRODUCT-DESIGN-INDEX.md)和[推进计划](docs/NEXT-PHASE-PLAN.md)。
+> “the privilege of forgetting” — Vannevar Bush，[《As We May Think》第八节](https://www.w3.org/History/1945/vbush/vbush8.shtml)，1945 年。能放心忘掉眼下用不上的事，前提是需要时还有办法找回来。
 
-## 快速开始
+## 试一次 Idea Threads（开发预览）
+
+在这个分支的源码目录中，用 Python 3.10+ 的虚拟环境运行以下命令。演示用虚构资料，运行时无需模型密钥。停止服务时清空演示库。
+
+```bash
+python -m pip install -e .
+sheaf thread desk
+```
+
+试着问“没有提示时，怎么确认自己已经独立掌握了算法？”看一条厨房里的经历能否给你启发。点击“留下联系”，再回查原话。保留一个类比只代表值得回看，作者立场需要单独记录。当前发现使用有限的本地规则，会漏掉好线索，也会误连。[使用自己的资料与限制授权](docs/idea-threads.md) · [产品方向](docs/PRODUCT-DESIGN-INDEX.md) · [失败样例](evals/idea-threads/README.md)
+
+## 使用已发布的收藏与检索工具
 
 **1 · 安装（全平台通用）：**
 
@@ -257,7 +268,7 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # 可选 —— 非 OpenAI �
 ## 系统要求
 
 - **Python 3.10+**
-- 一个 OpenAI 兼容的 API Key
+- 调用模型整理或生成向量时需要相应提供商的密钥
 - Playwright Chromium *（可选，用于 JS 重度网站）*：`pip install -e ".[browser]" && playwright install chromium`
 
 ## 开发
@@ -274,9 +285,7 @@ python -m ruff check sheaf_ai/ tests/ sheaf_cards/
 
 ## 当前状态 & 浏览器扩展
 
-Sheaf 处于早期 Alpha，已实现采集、检索和 Agent 接口；工程检查不能证明持续采纳。
-当前重点是[低负担、来源可查的产品流程](docs/NEXT-PHASE-PLAN.md)：保存资料、在
-真实任务中复用，并试验轻量阅读建议。比较性效果、用户价值和付费意愿仍待验证。
+Sheaf 处于早期 Alpha。当前在验证一段旧思考能否帮助人继续眼前的任务，以及什么情况下应该留空。[推进计划](docs/NEXT-PHASE-PLAN.md)
 
 Chrome 扩展（`extension/`）提供任意网页的一键收藏与搜索：用 `sheaf serve` 启动本地 API，在 Chrome → 管理扩展 → 开发者模式中加载 `extension/`，然后 `Alt+Shift+S` 或右键任意页面 → "🌾 Collect with Sheaf"。
 

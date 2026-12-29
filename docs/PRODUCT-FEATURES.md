@@ -1,24 +1,16 @@
 # Sheaf Product Feature Queue
 
-> Updated: 2026-10-07. This document distinguishes candidate implementation from shipped features.
->
-> PF-01 and PF-02 have local candidate implementations; integrated acceptance and real use are separate gates.
-> PF-03 has an isolated developer workflow trial; author use and value remain unverified.
-> PF-04 through PF-07 remain `planned / not-started`.
-> Existing mechanisms are identified separately. Queue position is a priority, not a delivery promise.
+## 当前重点 · 换个问题还能接着想
 
-## Product outcome
+[产品主张](PRODUCT-DESIGN-INDEX.md) · [本机试用](idea-threads.md) · [下一阶段](NEXT-PHASE-PLAN.md)
 
-用户照常收藏资料，Sheaf 自动整理、判断处理质量与来源线索，帮助已有 Agent 在实际任务中
-找回并使用这些资料。第一次使用、没有反馈历史时就应该有用。用户不必逐条解释收藏
-动机、填写偏好问卷或反复教系统自己的知识。自然语言纠正是可选能力，不是前置步骤。
+| 体验 | 开发分支已有 | 还需要验证 |
+| --- | --- | --- |
+| 随手保存未成形的想法 | 离线文字、已有收藏摘录、来源修订和改口 | 日常捕捉是否足够省事 |
+| 按问题发现联系 | 本地规则、原话回查、保留与略过、保留后直接回显 | 跨领域召回与拒绝误连，独立合成题已有失败 |
+| 交给另一个助手 | 单条预览、限定授权、撤回、受限 MCP | 真实任务是否减少重复解释 |
 
-来源评分是启发式信号，不是真理分数。收藏不等于赞同，检索命中不等于支持结论，工具
-调用不等于用户采纳。产品验证应观察资料是否帮助完成任务；调用次数、卡片数量和反馈
-数量不能代替这个结果。
-
-本队列优先连接已有能力与用户体验。当前技术能力及边界见
-[产品设计入口](PRODUCT-DESIGN-INDEX.md)和[生产链路加固记录](HARDENING-2026-09-22.md)。
+上述能力在源码开发预览中提供。下方 PF 编号继续描述收藏工具的既有路线与历史验收。PF-01/02 为工程候选，PF-03 有隔离开发试走，PF-04 至 PF-07 保留为后续选项。来源评分仅表示启发式线索。收藏、阅读、引用和本人认可分别记录。
 
 ## Existing foundation
 
