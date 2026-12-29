@@ -22,6 +22,7 @@ _EXAMPLES = [
     ("当初预算的前提失效，报价还能用吗？",
      "实验记录", "如果实验依赖的样本分布变了呢？"),
 ]
+_DELIVERY = "快递平均配送时间缩短，但最慢的订单却更晚了？"
 
 
 def _action(store, demo, action, data):
@@ -30,7 +31,19 @@ def _action(store, demo, action, data):
     ):
         raise ValueError
     if action == "init" and not data:
-        return {"demo": demo, "examples": [e[0] for e in _EXAMPLES] if demo else []}
+        return {"demo": demo, "library": "" if demo else str(store.root.resolve()),
+                "examples": [e[0] for e in _EXAMPLES] + [_DELIVERY] if demo else []}
+    if action == "lookup" and data.keys() == {"query", "scope"}:
+        from .lookup import lookup
+
+        return lookup(store, **data)
+    if action == "capture" and data.keys() == {"query", "scope", "id", "mode"}:
+        from .lookup import capture
+
+        try:
+            return capture(store, **data)
+        except ValueError as exc:
+            raise LookupError from exc
     if action == "save" and data.keys() == {"text", "message"}:
         if not re.fullmatch(r"[0-9a-f]{32}", data["message"]):
             raise ValueError
@@ -114,11 +127,27 @@ def seed(store):
         store.save(text, source, str(i), speaker="author", at=f"2026-11-0{i}T14:00:00+08:00")
 
 
+def seed_collection(root):
+    """Add a synthetic, unselected article only in a new temporary demo library."""
+    entry = "2026-11_demo"
+    record = json.dumps({"id": entry, "title": "网页性能复盘", "status": "active"})
+    directory = root / "entries" / entry[:7]
+    directory.mkdir(parents=True)
+    (root / "raw").mkdir()
+    (directory / f"{entry}.json").write_text(record, encoding="utf-8")
+    (root / "index.jsonl").write_text(record + "\n", encoding="utf-8")
+    (root / "raw" / f"{entry}.txt").write_text(
+        "网页平均加载速度变快了，但最慢的那 1% 用户反而等得更久。\n我们为这组访客单独保留了一张图。",
+        encoding="utf-8",
+    )
+
+
 def serve(store, *, demo, browser):
     with tempfile.TemporaryDirectory(prefix="sheaf-desk-") as temp:
         if demo:
             store = ThreadStore(Path(temp))
             seed(store)
+            seed_collection(store.root)
         with local_server(store, demo=demo) as (server, url):
             print(f"Sheaf {'demo' if demo else 'local library'} · Ctrl+C to stop\n{url}", flush=True)
             if browser:

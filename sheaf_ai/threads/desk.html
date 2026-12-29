@@ -33,9 +33,11 @@ button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentC
 header { max-width: 1152px; margin: auto; padding: 24px 36px; display: flex; align-items: center; gap: 22px; }
 .logo { display: flex; align-items: center; font: bold 30px var(--serif); letter-spacing: -.9px; gap: 10px; }
 .logo svg { width: 32px; height: 34px; }
-#mode { font-size: 14px; color: var(--muted); border-left: 1px solid var(--rule); padding-left: 22px; }
+#context { font-size: 14px; color: var(--muted); border-left: 1px solid var(--rule); padding-left: 22px; min-width: 0; }
+#libraryInfo summary { padding: 0; }
+#libraryPath { display: block; max-width: 500px; overflow-wrap: anywhere; user-select: all; }
 #add { color: var(--pine); border: 1px solid #a5bdb2; margin-left: auto; }
-main { max-width: 940px; margin: clamp(28px, 7vh, 80px) auto 64px; padding: 0 36px; }
+main { max-width: 940px; margin: clamp(22px, 5vh, 64px) auto 64px; padding: 0 36px; }
 h1 { font: bold clamp(30px, 4vw, 42px)/1.35 var(--serif); letter-spacing: .035em; }
 #search { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 22px; margin-top: 23px;
   background: #fffefa; border: 1px solid #a0b9ac; border-radius: 13px; box-shadow: 0 5px 12px #243d2e06; }
@@ -44,22 +46,34 @@ h1 { font: bold clamp(30px, 4vw, 42px)/1.35 var(--serif); letter-spacing: .035em
 #query:focus-visible { outline: none; }
 #search:focus-within { border-color: var(--pine); box-shadow: 0 0 0 3px #12695c18; }
 #discover { min-height: 46px; }
-#subline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 45px; font-size: 14px; color: var(--muted); }
-#next { flex: none; color: var(--pine); }
-#suggestion { margin-top: 25px; background: #fffefa; border: 1px solid var(--rule); border-radius: 14px;
+#subline, .group { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+#subline { margin-top: 12px; justify-content: space-between; font-size: 14px; color: var(--muted); }
+#expand { border: 1px solid #adc5b9; color: var(--pine); padding: 5px 11px; font-size: 14px; }
+#expand.emphasis { background: var(--pine); border-color: var(--pine); color: white; }
+#expand.emphasis:hover { background: #094d44; }
+#next { flex: none; color: var(--pine); padding-right: 0; }
+#step { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+#resultInfo { border-top: 1px solid var(--rule); padding-top: 19px; margin-top: 20px; color: var(--muted); font-size: 15px; }
+#partial { color: var(--rust); margin-top: 8px; font-size: 15px; }
+#suggestion, .match { margin-top: 14px; background: #fffefa; border: 1px solid var(--rule); border-radius: 14px;
   overflow-wrap: anywhere; box-shadow: 0 9px 26px #25362e08; }
-.excerpt { padding: 29px 35px 24px; border-bottom: 1px solid var(--rule); }
-.byline { color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 14px; }
-#speaker { font-weight: 650; color: var(--pine); }
-blockquote { margin: 14px 0 10px; font: 600 clamp(21px, 2.6vw, 26px)/1.65 var(--serif); white-space: pre-wrap; }
+.excerpt { padding: 23px 30px 18px; }
+#suggestion .excerpt { border-bottom: 1px solid var(--rule); }
+.byline { color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.byline strong { font-size: 14px; color: var(--pine); background: #e9f1e8; border-radius: 5px; padding: 2px 8px; }
+#suggestion.proposal strong { color: #924125; background: #fae9da; }
+blockquote { margin: 13px 0 9px; font: 600 clamp(21px, 2.6vw, 26px)/1.65 var(--serif); white-space: pre-wrap; }
+.match blockquote { font-size: clamp(18px, 2.2vw, 22px); }
 details { font-size: 14px; }
 summary { width: fit-content; color: var(--pine); cursor: pointer; padding: 4px 0; }
-#locator { color: var(--muted); margin-top: 10px; }
-.notes { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; padding: 26px 35px; }
+.excerpt details p { color: var(--muted); margin-top: 10px; }
+.notes { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; padding: 20px 30px; }
 h2 { font-size: 15px; color: var(--pine); margin-bottom: 7px; }
 .notes section:last-child { padding-left: 30px; border-left: 1px solid var(--rule); }
 .notes section:last-child h2 { color: var(--rust); }
-.actions { border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 13px; padding: 18px 35px; }
+.actions { border-top: 1px solid var(--rule); display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 15px 30px; }
+.excerptOnly { color: var(--pine); border: 1px solid #adc5b9; }
+.match .excerptOnly { margin-top: 12px; }
 #dismiss { color: var(--muted); }
 #status:not(:empty) { margin-top: 24px; font-size: 16px; color: var(--pine); }
 #status.error, #noteError { color: var(--rust); }
@@ -78,45 +92,67 @@ textarea { display: block; width: 100%; resize: vertical; min-height: 130px; bor
   header { padding: 16px 20px; gap: 12px; flex-wrap: wrap; }
   .logo { font-size: 26px; gap: 7px; }
   .logo svg { width: 26px; }
-  #mode { order: 3; width: 100%; border: none; padding: 0; }
+  #context { order: 3; width: 100%; border: none; padding: 0; }
   main { padding: 0 20px; margin-top: 18px; }
   #search { padding: 7px 7px 7px 13px; margin-top: 17px; gap: 7px; }
   #query { font-size: 16px; }
   #discover { padding-inline: 13px; min-height: 42px; }
   #discover svg { display: none; }
-  #subline { font-size: 13px; align-items: baseline; padding-top: 8px; }
-  #suggestion { margin-top: 15px; }
-  .excerpt, .notes { padding: 20px; }
+  #subline { font-size: 13px; }
+  #subline .group { width: 100%; justify-content: space-between; gap: 6px; }
+  #saved { padding-left: 0; }
+  #resultInfo { margin-top: 10px; padding-top: 13px; }
+  .excerpt, .notes { padding: 17px; }
   .notes { grid-template-columns: 1fr; gap: 16px; }
   .notes section:last-child { border: none; padding: 0; }
-  .actions { padding: 15px 16px; gap: 4px; justify-content: space-between; flex-wrap: wrap; }
-  .actions button { padding-inline: 10px; }
+  .actions { padding: 14px 16px; gap: 8px; }
+  .actions button { padding-inline: 10px; flex: 1 0 auto; }
+  .actions button.primary:has(+ button:not([hidden])) { flex-basis: 100%; }
 }
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><svg viewBox="0 0 34 35" fill="none" aria-hidden="true"><g stroke="#17655b" stroke-width="2"><path d="M4 9Q20 16 18 34M16 4L18 34M30 7Q16 16 18 34M10 22L25 19"/></g><circle cx="4" cy="8" r="3.25" fill="#17655b"/><circle cx="16" cy="4" r="3.25" fill="#b9562a"/><circle cx="30" cy="7" r="3.25" fill="#17655b"/></svg>Sheaf</div>
-  <span id="mode">正在连接…</span>
+  <div id="context">
+    <span id="mode">正在连接…</span>
+    <details id="libraryInfo" hidden><summary>查看资料库位置</summary><code id="libraryPath"></code></details>
+  </div>
   <button id="add" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>记个想法</button>
 </header>
 <main>
   <h1><label for="query">你在想什么？</label></h1>
   <form id="search" autocomplete="off">
-    <textarea id="query" rows="1" required disabled placeholder="写下眼前的问题" spellcheck="false"></textarea>
+    <textarea id="query" rows="1" maxlength="4096" required disabled placeholder="输入记得的原话，或写下眼前的问题" spellcheck="false"></textarea>
     <button id="discover" class="primary" disabled>找线索<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
   </form>
   <div id="subline">
-    <span id="hint"></span>
-    <button id="next" class="quiet" hidden>换个例子<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg></button>
+    <div class="group">
+      <span id="hint">手记和摘录</span>
+      <button id="expand" disabled>也查全部收藏</button>
+    </div>
+    <div class="group">
+      <button id="saved" class="quiet" disabled>查找已留的联系</button>
+      <button id="next" class="quiet" hidden><span id="step"></span>换个例子<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg></button>
+    </div>
   </div>
-  <button id="saved" class="quiet" disabled>查找已留的联系</button>
   <p id="status" role="status" aria-live="polite"></p>
   <button id="undo" hidden>撤销略过</button>
   <button id="retry" hidden>重新连接</button>
+  <p id="resultInfo" role="status" hidden></p>
+  <p id="partial" role="alert" hidden>部分材料无法核对，查找结果可能不完整。</p>
+  <section id="matches" aria-label="找到的原文"></section>
+  <template id="matchTemplate">
+    <article class="match excerpt">
+      <div class="byline"><strong class="label"></strong><span class="speaker"></span><span class="source"></span><span class="time"></span></div>
+      <blockquote></blockquote>
+      <details><summary>完整原话与出处</summary><p></p></details>
+      <button class="excerptOnly" hidden>只摘录这段</button>
+    </article>
+  </template>
   <article id="suggestion" aria-label="一条相关线索" hidden>
     <div class="excerpt">
-      <div class="byline"><span id="speaker"></span><span id="source"></span><span id="time"></span></div>
+      <div class="byline"><strong id="label" class="label"></strong><span id="speaker" class="speaker"></span><span class="source" id="source"></span><span id="time" class="time"></span></div>
       <blockquote id="quote"></blockquote>
       <details id="more"><summary>完整原话与出处</summary><p id="locator"></p></details>
     </div>
@@ -125,7 +161,8 @@ textarea { display: block; width: 100%; resize: vertical; min-height: 130px; bor
       <section><h2>哪里可能不适用</h2><p id="limitation"></p></section>
     </div>
     <div class="actions" id="actions">
-      <button id="keep" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>留下联系</button>
+      <button id="keep" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span id="keepLabel">留下联系</span></button>
+      <button class="excerptOnly" id="excerptOnly" hidden>只摘录这段</button>
       <button id="dismiss">这两件事无关</button>
     </div>
     <p id="decision" class="actions" hidden></p>
@@ -145,7 +182,7 @@ textarea { display: block; width: 100%; resize: vertical; min-height: 130px; bor
 const byId = id => document.getElementById(id);
 const query = byId("query"), editor = byId("editor"), note = byId("note");
 const sessionKey = location.hash.slice(1);
-let examples = [], demo = false, selected = null, pending = 0, writing = false;
+let examples = [], demo = false, pending = 0, writing = false;
 let dismissed = null, message = "";
 
 async function request(action, body = {}) {
@@ -155,14 +192,14 @@ async function request(action, body = {}) {
     response = await fetch("/api/" + action, {
       method: "POST", redirect: "error", cache: "no-store", credentials: "omit",
       headers: {"Content-Type": "application/json", "X-Sheaf-Key": sessionKey},
-      body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
+      body: JSON.stringify(body), signal: AbortSignal.timeout(body.scope === "all" ? 60000 : 15000)
     });
     payload = await response.json();
   } catch {
     throw new Error("连接中断，请检查本地服务。");
   }
-  if (!response.ok || !Object.hasOwn(payload, "result")) {
-    throw new Error(payload.error || "请求未完成，请稍后重试。");
+  if (!response.ok || !payload || !Object.hasOwn(payload, "result")) {
+    throw new Error(payload?.error || "请求未完成，请稍后重试。");
   }
   return payload.result;
 }
@@ -172,49 +209,81 @@ function status(message, error = false) {
   byId("status").classList.toggle("error", error);
 }
 
-function clearSuggestion() {
+function clearResults() {
   resizeQuery();
   pending++;
-  selected = null;
   dismissed = null;
-  byId("undo").hidden = true;
-  byId("suggestion").hidden = true;
+  const n = examples.indexOf(query.value);
+  byId("step").textContent = n < 0 ? "" : (n + 1) + " / " + examples.length;
+  byId("hint").textContent = "手记和摘录";
+  byId("expand").hidden = false;
+  byId("expand").classList.remove("emphasis");
+  for (const id of ["undo", "suggestion", "resultInfo", "partial"]) byId(id).hidden = true;
+  byId("matches").replaceChildren();
+  byId("more").ontoggle = null;
   byId("more").open = false;
-  for (const id of ["source", "speaker", "time", "quote", "locator", "reason", "limitation", "decision"]) {
+  for (const id of ["keep", "dismiss", "excerptOnly"]) byId(id).onclick = null;
+  for (const id of ["source", "speaker", "time", "quote", "locator", "reason", "limitation", "decision", "resultInfo"]) {
     byId(id).textContent = "";
   }
   status("");
 }
 
-function showQuote() {
-  if (!selected) return;
-  const text = selected.quote.text;
+function previewText(text, needle) {
+  const limit = 130;
   const chars = Array.from(text);
-  byId("quote").textContent = byId("more").open || chars.length <= 130
-    ? text : chars.slice(0, 130).join("") + "…";
+  if (chars.length <= limit) return text;
+  const index = needle ? text.indexOf(needle) : -1;
+  const width = index < 0 ? 0 : Array.from(needle).length;
+  const start = index < 0 ? 0 : Math.max(0, Math.min(chars.length - limit,
+    Array.from(text.slice(0, index)).length - Math.max(0, Math.floor((limit - width) / 2))));
+  const end = start + Math.max(limit, width);
+  return (start ? "…" : "") + chars.slice(start, end).join("") + (end < chars.length ? "…" : "");
 }
-byId("more").addEventListener("toggle", showQuote);
 
-function showResult(item, saved) {
-  if (!item) {
-    status(saved ? "没有找到已留的联系。试试用原问题查找，或点「找线索」探索新的联系。"
-                 : "暂时没有找到合适的线索。可以换个问法，或点「查找已留的联系」。");
-    return;
-  }
-  selected = item;
-  const q = item.quote;
+function renderQuote(container, q, label, needle) {
   const speakers = {author: "你", assistant: "助手", other: "他人", unknown: "发言人未知"};
   const kinds = {note: "记录", proposal: "提议", quote: "引用", question: "提问"};
-  byId("speaker").textContent = speakers[q.speaker] + " · " + kinds[q.kind];
-  byId("source").textContent = q.source;
   const date = new Date(q.at || q.saved);
-  byId("time").textContent = (q.at ? "发言于 " : "收录于 ") + date.toLocaleDateString("zh-CN");
-  byId("locator").textContent = "消息 " + q.message + " · 第 " + q.revision + " 版"
-    + (q.entry ? " · 收藏 " + q.entry : "") + " · " + (q.at ? "原时间 " + q.at : "原时间未知")
-    + " · 保存于 " + q.saved;
-  showQuote();
+  const field = selector => container.querySelector(selector);
+  field(".label").textContent = label;
+  field(".speaker").textContent = [speakers[q.speaker], kinds[q.kind]].filter(Boolean).join(" · ");
+  field(".source").textContent = q.source;
+  field(".time").textContent = (q.at || q.saved) && !isNaN(date.getTime())
+    ? (q.at ? "发言于 " : "收录于 ") + date.toLocaleDateString("zh-CN") : "";
+  field("details p").textContent = [
+    q.message && (q.origin === "collection" ? q.message : "消息 " + q.message), q.revision && "第 " + q.revision + " 版",
+    q.entry && "收藏 " + q.entry, q.at ? "原时间 " + q.at : "原时间未知", q.saved && "保存于 " + q.saved
+  ].filter(Boolean).join(" · ");
+  const details = field("details");
+  const short = q.origin === "collection" ? q.text : previewText(q.text, needle);
+  const update = () => {
+    field("blockquote").textContent = details.open ? q.text : short;
+  };
+  details.ontoggle = update;
+  update();
+}
+
+function showMatch(q, lookup) {
+  const row = byId("matchTemplate").content.firstElementChild.cloneNode(true);
+  const collection = q.origin === "collection";
+  renderQuote(row, q, collection ? "收藏原文节选" : q.entry ? "个人摘录" : "原话", lookup?.query);
+  if (collection && lookup) {
+    const button = row.querySelector(".excerptOnly");
+    button.hidden = false;
+    button.onclick = () => decide(lookup, q, "quote");
+  } else row.querySelector(".excerptOnly").remove();
+  byId("matches").append(row);
+}
+
+function showResult(item, lookup = null) {
+  const saved = !lookup, q = item.quote;
+  const collection = q.origin === "collection";
+  const card = byId("suggestion");
+  card.classList.toggle("proposal", !saved);
+  renderQuote(card, q, saved ? "已留的联系" : collection ? "类比 · 来自收藏" : "可能的类比");
   byId("reason").textContent = item.reason;
-  byId("why").textContent = saved ? "留下的理由" : (item.method === "pattern" ? "可能的联系" : "相近的用词");
+  byId("why").textContent = saved ? "留下的理由" : "哪里相似";
   byId("limitation").textContent = item.limitation;
   byId("actions").hidden = saved;
   byId("decision").hidden = !saved;
@@ -222,23 +291,62 @@ function showResult(item, saved) {
     const labels = {accept:"作者认可", correct:"作者修正", withdraw:"作者撤回", unknown:"作者立场未确认"};
     const label = item.proposer === "author" ? "作者提出" : "助手建议";
     byId("decision").textContent = ["原问题：" + item.question, label, labels[item.stance.action], item.stance.scope].filter(Boolean).join(" · ");
+  } else {
+    byId("keepLabel").textContent = collection ? "摘录并保留联系" : "留下联系";
+    byId("keep").onclick = () => decide(lookup, q, "link");
+    byId("excerptOnly").hidden = !collection;
+    if (collection) byId("excerptOnly").onclick = () => decide(lookup, q, "quote");
+    byId("dismiss").textContent = collection ? "本次收起" : "这两件事无关";
+    byId("dismiss").onclick = () => {
+      if (collection) card.hidden = true;
+      else decide(lookup, q, "dismiss");
+    };
   }
-  byId("suggestion").hidden = false;
-  status("");
+  card.hidden = false;
 }
 
-async function discover(saved = false) {
+async function discover(scope = "personal") {
   if (writing) return;
-  clearSuggestion();
+  clearResults();
   const value = query.value.trim();
   if (!value) { query.focus(); return; }
   const turn = pending;
-  status("正在找线索…");
+  const all = scope === "all";
+  if (all) {
+    byId("hint").textContent = "本次查手记、摘录和全部收藏";
+    byId("expand").hidden = true;
+  }
+  status(all ? "正在核对收藏原文…" : "正在查找…");
   try {
-    const item = await request(saved ? "recall" : "discover", {query: value});
-    if (turn === pending) showResult(item, saved);
+    if (scope === "saved") {
+      const item = await request("recall", {query: value});
+      if (turn !== pending) return;
+      status(item ? "" : "没有找到已留的联系。试试用原问题查找，或点「找线索」探索新的联系。");
+      if (item) showResult(item);
+      return;
+    }
+    const body = {query: value, scope};
+    const result = await request("lookup", body);
+    if (turn !== pending) return;
+    if (result?.scope !== scope || !Array.isArray(result.matches)) throw new Error("查找未完成，请重试。");
+    const {matches, partial, suggestion} = result;
+    status("");
+    byId("partial").hidden = !partial;
+    const info = byId("resultInfo");
+    info.textContent = matches.length
+      ? "显示 " + matches.length + " 段匹配原文"
+      : (partial ? "在已核对的材料中" : all ? "在手记、摘录和收藏中" : "在手记和摘录中") + "暂时没有找到对应原文。";
+    if (!all && !matches.length && !suggestion) {
+      byId("expand").classList.add("emphasis");
+      info.textContent += "试试「也查全部收藏」。";
+    }
+    info.hidden = false;
+    for (const q of matches) showMatch(q, body);
+    if (suggestion) showResult(suggestion, body);
   } catch (error) {
-    if (turn === pending) status(error.message, true);
+    if (turn !== pending) return;
+    clearResults();
+    status(error.message, true);
   }
 }
 function resizeQuery() {
@@ -246,14 +354,15 @@ function resizeQuery() {
   query.style.height = query.scrollHeight + "px";
 }
 window.addEventListener("resize", resizeQuery);
-query.addEventListener("input", clearSuggestion);
+query.addEventListener("input", clearResults);
 query.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     discover();
   }
 });
-byId("saved").onclick = () => discover(true);
+byId("saved").onclick = () => discover("saved");
+byId("expand").onclick = () => discover("all");
 byId("search").addEventListener("submit", e => { e.preventDefault(); discover(); });
 byId("next").onclick = () => {
   query.value = examples[(examples.indexOf(query.value) + 1) % examples.length];
@@ -262,53 +371,65 @@ byId("next").onclick = () => {
 
 function setWriting(value) {
   writing = value;
-  for (const id of ["keep", "dismiss", "undo", "saved", "query", "discover", "add", "next", "cancel", "save", "note"]) {
-    byId(id).disabled = value;
-  }
+  for (const el of document.querySelectorAll("button, textarea")) el.disabled = value;
 }
-async function decide(action) {
-  if (!selected?.query || writing) return;
-  const body = {query: selected.query, id: selected.quote.id};
+
+function sameSource(q, current) {
+  return current?.text === q.text && current.entry === q.entry
+    && (q.origin === "collection" ? !!q.entry : current.id === q.id);
+}
+
+async function decide(lookup, q, mode) {
+  if (writing || query.value.trim() !== lookup.query) return;
+  const body = {...lookup, id: q.id, mode};
   const turn = ++pending;
   setWriting(true);
-  let result;
+  status(mode === "dismiss" ? "正在略过…" : "正在核对原文并保存…");
   try {
-    result = await request(action, body);
+    const result = await request("capture", body);
+    if (turn !== pending) return;
+    clearResults();
+    if (mode === "dismiss") {
+      if (!result?.ok) { status("未能确认略过，请重新查找。", true); return; }
+      dismissed = body;
+      byId("undo").hidden = false;
+      status("这个问题下已略过这条线索，原话仍在。");
+      return;
+    }
+    const saved = result?.saved;
+    if (!sameSource(q, result?.quote) || (mode === "quote" && saved !== null) || (mode === "link" &&
+        (saved?.question !== body.query || !sameSource(q, saved?.quote) || saved.quote.id !== result.quote.id))) {
+      status("来源或联系已变化，请重新查找线索。", true);
+      return;
+    }
+    const where = demo ? "演示库在停止服务后清空。" : "";
+    if (mode === "quote") {
+      showMatch(result.quote);
+      status("已摘录。下次可直接在手记和摘录中查到。" + where);
+    } else {
+      showResult(saved);
+      const next = q.origin === "collection" ? "已摘录并保留联系。下次可直接查到原话。" : "已保留这条联系。";
+      status(next + "是否认可仍由你决定。" + where);
+    }
   } catch (error) {
     if (turn !== pending) return;
-    clearSuggestion();
-    const recovery = action === "keep"
-      ? " 请先用「查找已留的联系」确认保存结果。"
-      : " 请重新查找线索。";
+    clearResults();
+    const recovery = mode === "link" ? " 请先用「查找已留的联系」确认保存结果。"
+      : mode === "quote" ? " 请在手记和摘录中确认保存结果。" : " 请重新查找线索。";
     status(error.message + recovery, true);
-    return;
   } finally { setWriting(false); }
-  if (turn !== pending) return;
-  clearSuggestion();
-  if (action === "dismiss") {
-    dismissed = body;
-    byId("undo").hidden = false;
-    status("这个问题下已略过这条线索，原话仍在。点「撤销略过」可恢复。");
-    return;
-  }
-  const saved = result?.saved;
-  if (!saved || saved.quote?.id !== body.id || saved.question !== body.query) {
-    status("来源或联系已变化，请重新查找线索。", true);
-    return;
-  }
-  showResult(saved, true);
-  const where = demo ? "已留在演示库，停止服务后清空。" : "已留在本机私人库。";
-  status(where + "是否认可仍由你决定。可用「查找已留的联系」找回。");
 }
-byId("keep").onclick = () => decide("keep");
-byId("dismiss").onclick = () => decide("dismiss");
+
 byId("undo").onclick = async () => {
   if (!dismissed || writing) return;
+  const previous = dismissed;
   setWriting(true);
-  try { await request("restore", dismissed); }
-  catch (error) { status(error.message, true); return; }
+  try {
+    const result = await request("capture", {...previous, mode: "restore"});
+    if (!result?.ok) throw new Error("未能恢复这条线索，请重新查找。");
+  } catch (error) { status(error.message, true); return; }
   finally { setWriting(false); }
-  await discover();
+  await discover(previous.scope);
 };
 
 byId("add").onclick = () => {
@@ -327,7 +448,7 @@ byId("capture").onsubmit = async e => {
     await request("save", {text: note.value, message});
     note.value = "";
     editor.close();
-    clearSuggestion();
+    clearResults();
     status(demo ? "已记入临时演示库，停止服务后清空。可以再找一次线索。" : "已在本机私人库记下。");
   } catch (error) {
     byId("noteError").textContent = error.message + " 保存结果待确认。";
@@ -343,7 +464,10 @@ async function init() {
     examples = data.examples || [];
     byId("mode").textContent = demo ? "演示 · 虚构材料 · 停止服务后清空" : "本机 · 私人资料库";
     byId("scope").textContent = demo ? "请用虚构内容试写。要长期保存，请用 sheaf thread desk --library 打开本机私人库。" : "保存为你在本机的原话。";
-    byId("hint").textContent = demo ? "试着把示例中的原话用到另一个问题里。" : "从本机记录中找一条相关原话。";
+    if (!demo && data.library) {
+      byId("libraryPath").textContent = data.library;
+      byId("libraryInfo").hidden = false;
+    }
     setWriting(false);
     byId("next").hidden = !demo || examples.length < 2;
     if (demo && examples.length) {

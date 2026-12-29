@@ -5,12 +5,12 @@ import hashlib
 import re
 import secrets
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
 from sheaf_ai import _entry_storage
-from sheaf_ai.entry_paths import resolve_entry_json_path, resolve_entry_raw_path
+from sheaf_ai.entry_paths import validate_entry_id
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS expressions (
@@ -61,6 +61,15 @@ def _question_key(query):
     return _digest(normalize(query))
 
 
+def _collection_source(entry, title):
+    """Keep source-wide deletion distinct across equal titles and owner notes."""
+    return f"收藏 [{entry}] {title}"
+
+
+def _excerpt_key(entry, digest, text):
+    return "excerpt-" + _digest(f"{entry}\x00{digest}\x00{text}")[:32]
+
+
 def _words(text):
     # Exact terms for Latin prose and overlapping pairs for unspaced Chinese.
     terms = set()
@@ -73,40 +82,73 @@ def _words(text):
     return terms
 
 
+class _Connection(sqlite3.Connection):
+    """Keep observed source failures even when an owner operation rolls back."""
+
+    def retire(self, entry, digest, ref=None):
+        self.retired.add((entry, digest, ref))
+        self.execute(
+            "WITH stale AS (SELECT id FROM expressions WHERE entry=? AND raw_digest=? "
+            "AND (? IS NULL OR id=?)) "
+            "DELETE FROM grants WHERE link IN ("
+            "SELECT link FROM members WHERE expression IN stale UNION "
+            "SELECT link FROM stances WHERE evidence IN stale)",
+            (entry, digest, ref, ref),
+        )
+
+
 class ThreadStore:
     def __init__(self, data_dir: Path):
         self.root = Path(data_dir)
         self.path = self.root / "idea-threads.sqlite3"
 
     @contextmanager
-    def _db(self, *, write=False):
+    def _db(self, *, write=False, lock_entries=False):
         if write:
             self.root.mkdir(parents=True, exist_ok=True)
         # A lookup may retire grants after discovering a stale Entry.
         mode = "rwc" if write else "rw"
-        db = sqlite3.connect(self.path.absolute().as_uri() + "?mode=" + mode, uri=True)
+        db = sqlite3.connect(self.path.absolute().as_uri() + "?mode=" + mode, uri=True,
+                             factory=_Connection)
         try:
+            db.retired = set()
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if write and version == 0:
-                db.executescript("BEGIN IMMEDIATE;\n" + _SCHEMA)
-            elif version == 1:
-                db.execute("BEGIN IMMEDIATE")
-            else:
+                # A failed first owner selection must leave a readable empty
+                # library, rather than a file with no tables and user_version 0.
+                db.executescript("BEGIN IMMEDIATE;\n" + _SCHEMA + "\nCOMMIT;")
+            elif version != 1:
                 raise ValueError("Unsupported thread database version")
-            yield db
-            db.commit()
+            db.execute("BEGIN IMMEDIATE")
+            # Take the Entry lock after SQLite, as _source_valid does. Keep it
+            # through commit when capturing a passage from an existing Entry.
+            with _entry_storage.writer_lock(self.root) if lock_entries else nullcontext():
+                db.execute("SAVEPOINT operation")
+                try:
+                    yield db
+                except BaseException:
+                    if db.retired and db.in_transaction:
+                        db.execute("ROLLBACK TO operation")
+                        for args in db.retired:
+                            db.retire(*args)
+                        db.commit()
+                    raise
+                db.commit()
         finally:
             db.close()
 
-    def _raw(self, entry):
-        metadata = resolve_entry_json_path(self.root / "entries", entry)
-        raw = resolve_entry_raw_path(self.root / "raw", entry)
+    def _document(self, entry):
+        validate_entry_id(entry)
         try:
             with _entry_storage.writer_lock(self.root) as root:
                 if (root / _entry_storage.JOURNAL_NAME).exists():
                     raise ValueError("Pending Entry recovery")
+                metadata = _entry_storage.target_for_path(
+                    root, root / "entries" / entry[:7] / f"{entry}.json"
+                )
+                raw = _entry_storage.target_for_path(root, root / "raw" / f"{entry}.txt")
                 record = _entry_storage.strict_json(metadata.read_text(encoding="utf-8"), "Entry")
                 if (isinstance(record, dict) and record.get("id") == entry
                         and record.get("status") not in ("deleted", "source_unavailable")):
@@ -114,26 +156,34 @@ class ThreadStore:
                     info = raw.stat()
                     body = raw.read_bytes().decode("utf-8")
                     generation = (info.st_ino, info.st_mtime_ns)
-                    return body, _digest(f"{generation}:{body}")
-        except (OSError, ValueError, _entry_storage.StorageStateError):
+                    title = record.get("title")
+                    label = title.strip() if isinstance(title, str) and "\x00" not in title else ""
+                    return body, _digest(f"{generation}:{body}"), label or entry
+        except (OSError, ValueError, RecursionError, _entry_storage.StorageStateError):
             pass
         raise ValueError("Entry source unavailable")
 
-    def _source_valid(self, db, row):
+    def _raw(self, entry):
+        return self._document(entry)[:2]
+
+    def _source_valid(self, db, row, *, document=None):
         if row["entry"] is None:
             return True
         try:
-            if self._raw(row["entry"])[1] == row["raw_digest"]:
+            _, digest, title = document if document is not None else self._document(row["entry"])
+            if digest == row["raw_digest"]:
+                # Only desk captures use the article title as a verified source.
+                # CLI sources can be independent, user-defined labels.
+                if (row["source"] != _collection_source(row["entry"], title)
+                        and row["kind"] == "quote"
+                        and row["message"] == _excerpt_key(row["entry"], digest, row["text"])):
+                    db.retire(row["entry"], digest, row["id"])
+                    return False
                 return True
         except ValueError:
             pass
         # A moved file can later reappear with exactly the same fingerprint.
-        db.execute(
-            "DELETE FROM grants WHERE link IN ("
-            "SELECT link FROM members WHERE expression=? UNION "
-            "SELECT link FROM stances WHERE evidence=?)",
-            (row["id"], row["id"]),
-        )
+        db.retire(row["entry"], row["raw_digest"])
         return False
 
     def save(self, text, source, message, speaker="unknown", kind="note", at=None, entry=None,
@@ -243,9 +293,8 @@ class ThreadStore:
             db.execute("INSERT INTO members VALUES(?,?,?)", (ref, expr, position))
         return {"id": ref}
 
-    def _suggest(self, db, query):
-        from .discovery import suggest
-
+    @staticmethod
+    def _excluded(db, query):
         key = _question_key(query)
         excluded = set()
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dismissals'").fetchone():
@@ -260,6 +309,12 @@ class ThreadStore:
         ):
             if member[2] or _question_key(member[1]) == key:
                 excluded.add(member[0])
+        return excluded
+
+    def _suggest(self, db, query):
+        from .discovery import suggest
+
+        excluded = self._excluded(db, query)
         rows = db.execute("SELECT * FROM expressions WHERE active=1 ORDER BY seq DESC")
         quotes = [self._quote(row) for row in rows
                   if row["id"] not in excluded and self._source_valid(db, row)]
@@ -274,25 +329,115 @@ class ThreadStore:
         with self._db() as db:
             return self._suggest(db, query)
 
+    def _capture_entry(self, db, quote):
+        entry, selected_title = quote.get("entry"), quote.get("source")
+        text, digest = quote.get("text"), quote.get("raw_digest")
+        _check(entry, selected_title, text, digest)
+        source = _collection_source(entry, selected_title)
+        # A second selection must never revise another passage from the same article.
+        message = _excerpt_key(entry, digest, text)
+        row = db.execute(
+            "SELECT * FROM expressions WHERE source=? AND message=? AND active=1",
+            (source, message),
+        ).fetchone()
+        try:
+            body, current, title = self._document(entry)
+        except ValueError:
+            db.retire(entry, digest)
+            raise
+        if current != digest:
+            db.retire(entry, digest)
+            raise ValueError("Entry changed since lookup")
+        if selected_title != title:
+            if row is not None:
+                db.retire(entry, digest, row["id"])
+            raise ValueError("Title changed since lookup")
+        if text not in body:
+            raise ValueError("Excerpt does not match the current Entry")
+        if row is not None:
+            if (row["text"], row["entry"], row["raw_digest"], row["speaker"], row["kind"]) != (
+                text, entry, digest, "unknown", "quote"
+            ):
+                raise ValueError("Selection has already been revised")
+            return row["id"]
+        ref = secrets.token_hex(12)
+        db.execute(
+            "INSERT INTO expressions(id,source,message,speaker,kind,text,at,saved,entry,"
+            "raw_digest,revision,active) VALUES(?,?,?,'unknown','quote',?,NULL,?,?,?,1,1)",
+            (ref, source, message, text, _now(), entry, digest),
+        )
+        return ref
+
+    def capture(self, quote, *, query, suggestion=None):
+        """Persist an owner selection issued by lookup, with an optional private link."""
+        _check(query)
+        if suggestion is not None:
+            reason, limit = suggestion.get("reason"), suggestion.get("limitation")
+            _check(reason, limit)
+        with self._db(write=True, lock_entries=True) as db:
+            if quote.get("origin") == "collection":
+                ref = self._capture_entry(db, quote)
+            elif quote.get("origin") == "personal":
+                ref = quote.get("id")
+                _check(ref)
+            else:
+                raise ValueError("Unknown selection origin")
+            selected = self._quote(self._require(db, ref))
+            if suggestion is None:
+                return {"quote": selected, "saved": None}
+            if ref in self._excluded(db, query):
+                # Only an exact retry of an unchanged single-passage link is safe.
+                prior = db.execute(
+                    "SELECT l.id FROM links l JOIN members m ON m.link=l.id "
+                    "WHERE m.expression=? AND l.question=? AND l.reason=? AND l.limitation=? "
+                    "AND l.proposer='assistant' "
+                    "AND NOT EXISTS (SELECT 1 FROM members WHERE link=l.id AND position<>0) "
+                    "AND NOT EXISTS (SELECT 1 FROM stances WHERE link=l.id)",
+                    (ref, query, reason, limit),
+                ).fetchone()
+                if not prior:
+                    raise ValueError("Suggestion is no longer available")
+                link = prior["id"]
+            else:
+                link = self._link(db, query, [ref], reason, limit, "assistant")["id"]
+            view = self._view(db, link)
+            if view is None or view["quotes"] != [selected]:
+                raise ValueError("Selection changed during save")
+            return {"quote": selected, "saved": self._summary(view)}
+
+    @staticmethod
+    def _dismiss(db, query, expression, *, restore):
+        db.execute("CREATE TABLE IF NOT EXISTS dismissals (question_key TEXT NOT NULL, "
+                   "expression TEXT REFERENCES expressions(id) ON DELETE CASCADE, "
+                   "PRIMARY KEY(question_key,expression))")
+        args = (_question_key(query), expression)
+        if restore:
+            return db.execute("DELETE FROM dismissals WHERE question_key=? AND expression=?",
+                              args).rowcount
+        return db.execute("INSERT OR IGNORE INTO dismissals VALUES(?,?)", args).rowcount
+
+    def hide_suggestion(self, query, expression, *, restore=False):
+        """Apply a previously verified owner's choice to one active revision."""
+        _check(query, expression)
+        with self._db(write=True) as db:
+            self._require(db, expression)
+            self._dismiss(db, query, expression, restore=restore)
+            return {"ok": True}
+
     def decide(self, query, expression, action, *, include_saved=False):
         """Re-evaluate against the current sources in the same transaction as the decision."""
         _check(query, expression)
         if action not in ("keep", "dismiss", "restore"):
             raise ValueError("Unknown suggestion action")
         with self._db(write=True) as db:
-            if action in ("dismiss", "restore"):
-                db.execute("CREATE TABLE IF NOT EXISTS dismissals (question_key TEXT NOT NULL, "
-                           "expression TEXT REFERENCES expressions(id) ON DELETE CASCADE, "
-                           "PRIMARY KEY(question_key,expression))")
             if action == "restore":
-                count = db.execute("DELETE FROM dismissals WHERE question_key=? AND expression=?",
-                                   (_question_key(query), expression)).rowcount
+                count = self._dismiss(db, query, expression, restore=True)
                 return {"restored": count}
             current = self._suggest(db, query)
             if not current or current["quote"]["id"] != expression:
                 return None
             if action == "dismiss":
-                db.execute("INSERT INTO dismissals VALUES(?,?)", (_question_key(query), expression))
+                self._dismiss(db, query, expression, restore=False)
                 return {"dismissed": True}
             decision = self._link(db, query, [expression], current["reason"], current["limitation"], "assistant")
             if include_saved:
