@@ -54,7 +54,7 @@ TOOLS = [
                     "type": "string",
                     "enum": ["internal"],
                     "default": "internal",
-                    "description": "Search scope — currently only 'internal' (KB only). External planned for v0.7.0.",
+                    "description": "Search only entries in the local knowledge base.",
                 },
                 "top_k": {
                     "type": "integer",

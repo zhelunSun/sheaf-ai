@@ -15,6 +15,7 @@ REVIEWED_SCRIPTS = (
     "scripts/smoke-pre-release.py",
     "scripts/llm_depth_test.py",
     "scripts/release/smoke_fresh_wheel.py",
+    "scripts/release/check_version.py",
 )
 FORBIDDEN_PATHS = (
     "scripts/unreviewed.py",

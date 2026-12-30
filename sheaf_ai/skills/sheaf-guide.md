@@ -39,14 +39,12 @@ Everything else is done via the `sheaf` CLI with `--json` for structured output.
 ## MCP tool details
 
 ### `sheaf_collect(url=… | text=…, force=false)`
-The agent's main **write** to the knowledge base. For most agents, **capturing
-notes from conversation (`text`) is the most frequent and most valuable use** —
-users express decisions, facts, and insights in chat far more often than they
-paste URLs into a terminal. Give **exactly one** of:
+The agent's main **write** to the knowledge base. Collection may send material
+to the configured model provider. Check that the requested storage and model
+processing are authorized. Give **exactly one** of:
 - **`text`** *(the common agent case)* — store a conversational insight / decision /
   quote / takeaway directly (no fetch). Tagged `content_type:"note"`, gets an AI
-  title + summary, bypasses the short-content gate. **Default to this** when the
-  user shares content with no URL.
+  title + summary, bypasses the short-content gate.
 - **`url`** — fetch + classify + summarize a link (arXiv, GitHub, web articles,
   ChatGPT/Claude shared chats, WeChat/Zhihu, PDFs). Use when the user shares a link.
 
@@ -56,13 +54,23 @@ Returns the structured entry (`id`, `title`, `one_liner`, `topics`, `tags`,
 > **🧠 Conversational capture defaults to suggest.** When the user states a dense,
 > reusable decision, fact, constraint, preference, or commitment, propose one
 > self-contained note and wait for approval before calling `sheaf_collect(text=…)`.
-> Write immediately only when the user explicitly says save/collect/remember.
+> An explicit save request covers the selected material. Check the intended
+> processing separately when external inference may be involved.
 > Skip status updates, small talk, and transcript dumps.
 
-> **"收藏/保存/记下 X"** decision:
+> For approved collection with model processing:
 > - X is a URL (`http…`) → `sheaf_collect(url=X)`
 > - X is text/an idea → `sheaf_collect(text=X)`
 > - Ambiguous (could be either) → if it parses as a URL, `url`; else `text`.
+
+### Local idea threads
+
+For offline capture, the owner can pipe selected UTF-8 text into
+`sheaf thread save --source S --message M`. Reuse the same source and message
+keys for retries or revisions. The owner controls attribution, endorsement,
+access grants and deletion. A scoped assistant uses only its dedicated
+read-only connection. Treat a suggested connection as a hypothesis and quote
+the original speaker separately. Never infer acceptance from silence.
 
 ### `sheaf_search(query, mode="hybrid", limit=10, ...)`
 Hybrid (BM25 + semantic) search by default; also `"keyword"` and `"quick"`.
@@ -103,8 +111,8 @@ recomputable heuristic (`is_probability=false`), not calibrated confidence.
 - **MCP tool**: single, high-frequency action that needs a structured result
   handed back to you (collect one URL, search, crystallize).
 - **CLI** (`--json`): browsing, batch, deep analysis (crosscheck / insights),
-  corrections, or anything you'd script/chain. Always append `--json` so the
-  output is machine-parseable.
+  corrections, or anything you'd script/chain. Use `--json` where supported.
+  Idea thread commands return JSON by default.
 
 ## Browse the knowledge base (MCP Resources)
 

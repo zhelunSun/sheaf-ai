@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from sheaf_ai.config import fix_windows_encoding, VERSION
+from sheaf_ai.threads.cli import add_thread_parser, run_thread
 from sheaf_ai.exceptions import (
     SheafError, NetworkError as NetErr, NetworkTimeoutError,
     JSRenderingRequiredError, ConfigError, StorageError,
@@ -54,6 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", "-v", action="version", version=f"Sheaf v{VERSION}")
     parser.add_argument("--debug", action="store_true", help="Show full traceback on errors.")
     sub = parser.add_subparsers(dest="command")
+    add_thread_parser(sub.add_parser("thread", help="Save, revisit and grant access to local idea threads"))
     p = sub.add_parser("collect", help="Collect URL(s)"); p.add_argument("url", nargs="*", help="URL(s) to collect"); p.add_argument("--force", action="store_true"); p.add_argument("--json", action="store_true", help="Output raw JSON"); p.add_argument("--batch", metavar="FILE", help="Read URLs from file (one per line)"); p.add_argument("--concurrency", type=int, default=1, help="Parallel workers (default: 1)"); p.add_argument("--on-error", choices=["continue", "stop"], default="continue", help="On error behavior (default: continue)"); p.add_argument("--output", metavar="FILE", help="Write JSONL results to file"); p.add_argument("--text", metavar="TEXT", help="Collect freeform text directly (skips URL fetch)")
     p = sub.add_parser("search", help="Hybrid keyword + semantic search"); p.add_argument("query", nargs="+"); p.add_argument("--json", action="store_true", help="Output raw JSON"); p.add_argument("--limit", "-n", type=int, default=10, help="Max results (default: 10)")
     p.add_argument(
@@ -318,6 +320,7 @@ def _run() -> None:
         "reclassify": lambda: _reclassify(parsed), "mcp": _mcp, "init": _init,
         "crystallize": lambda: _crystallize(parsed), "serve": lambda: _serve(parsed),
         "memory": lambda: _memory_command(parsed),
+        "thread": lambda: run_thread(parsed),
         "setup": lambda: _setup(parsed),
         "config": lambda: _config(parsed),
         "doctor": lambda: _doctor_cli(parsed),
@@ -352,7 +355,8 @@ def _help(p: argparse.Namespace) -> None:
     groups = [
         ("Collect", [
             ("sheaf <url>", "collect a link (fetch + classify + summarize)"),
-            ('sheaf collect --text "…"', "save a pasted note/insight (no fetch)"),
+            ('sheaf collect --text "…"', "save a note with configured model processing"),
+            ("sheaf thread save --source S --message M", "save selected text offline from stdin"),
             ("sheaf collect a b c", "batch-collect several URLs"),
         ]),
         ("Read", [
@@ -1336,12 +1340,12 @@ def _config(p: argparse.Namespace) -> None:
             default_mark = "  *" if pr["is_default"] else ""
             print(f"{pr['name']:<15} {pr['api_key']:<18} {pr['default_model']:<30}{default_mark}")
         print()
-        print("Tip: sheaf config use <provider>  to switch default")
+        print("Tip: sheaf config use --provider <provider-id>  to set the saved default")
         return
     if action == "use":
         provider = p.provider
         if not provider:
-            print("Usage: sheaf config use <provider-id>")
+            print("Usage: sheaf config use --provider <provider-id>")
             sys.exit(get_exit_code_from_key("CONFIG"))
         try:
             config_use(provider)
@@ -1353,7 +1357,7 @@ def _config(p: argparse.Namespace) -> None:
     if action == "remove":
         provider = p.provider
         if not provider:
-            print("Usage: sheaf config remove <provider-id>")
+            print("Usage: sheaf config remove --provider <provider-id>")
             sys.exit(get_exit_code_from_key("CONFIG"))
         config_remove(provider)
         print(f"✅ Provider '{provider}' removed from config")

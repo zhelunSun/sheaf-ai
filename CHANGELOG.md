@@ -4,6 +4,30 @@ All notable changes to Sheaf.
 
 ## [Unreleased]
 
+## [0.8.0a1] · Idea Threads · local Alpha candidate
+
+- Find current notes by a remembered phrase before making any links. Expand
+  one question to indexed local articles. The desk distinguishes exact text,
+  incomplete searches and one optional analogy with a stated limitation.
+- Select just a passage or keep its connection to the question too. Both
+  actions make that passage searchable next time. Readback, source checks
+  and grant retirement guard against stale selections and partial saves.
+
+- Save selected text offline, distinguish quotations from endorsements and
+  revise a decision without erasing its source. Grant or revoke read access to
+  one thread through a dedicated MCP connection.
+- Try the local desk with disposable examples. Keeping a suggestion shows
+  the saved question and quote immediately. Discovery remains experimental.
+  See [known misses and false links](evals/idea-threads/README.md).
+- Windows stdio workers defer NumPy and default to one OpenBLAS thread.
+  [Startup measurements](docs/windows-stdio-memory.md) describe the tradeoff.
+- Collection results distinguish storage from later enrichment. Browser
+  receipts retain uncertain outcomes for review. Entry writes have cooperative
+  recovery and stale search projections are checked before use.
+
+Existing collections keep their format. The optional thread database is local
+to the chosen data directory. See [setup and rollback](docs/idea-threads.md).
+
 ### Knowledge-card reliability (2026-09-22)
 
 - Reject incomplete JSON, duplicate keys and non-finite numbers in crystallization

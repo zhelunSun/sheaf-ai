@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sheaf v0.7.0 Pre-Release Gate — full pipeline smoke test + risk scan.
+"""Sheaf Pre-Release Gate — full pipeline smoke test + risk scan.
 
 Part A — Functional Smoke (9 steps):
   1. Version check
@@ -13,12 +13,12 @@ Part A — Functional Smoke (9 steps):
   9. SHEAF_MCP_TOOLS=all full surface
 
 Part B — Pre-Release Risk Scan (4 steps):
-  10. README consistency (test counts, version refs, links)
+  10. README consistency (CI status, installation, links)
   11. Version management (pyproject.toml vs git tag)
   12. Issue history (open count, recently closed, milestone)
   13. Git hygiene (uncommitted changes, branch, tracked leaks)
 
-Exit code 0 = ready to launch. Non-zero = gate criterion failed.
+Exit code 0 means the enabled checks passed. Inspect skipped checks separately.
 
 Usage:
     python scripts/smoke-pre-release.py
@@ -33,6 +33,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from release.check_version import check_identity, project_version, release_line
 
 # Force UTF-8 stdout — Windows consoles default to GBK.
 if hasattr(sys.stdout, "reconfigure"):
@@ -104,7 +106,8 @@ def run_functional_smoke(py: str, env: dict, failures: list, api_key: str) -> No
     print("\n[1/9] Version check")
     rc, out, err = _run([py, "-m", "sheaf_ai.cli", "--version"], env)
     check("sheaf --version exits 0", rc == 0)
-    check("version is v0.7.0", "0.7.0" in out, out.strip()[:80])
+    expected = project_version()
+    check(f"CLI reports {expected}", out.strip() == f"Sheaf v{expected}", out.strip()[:80])
 
     # --- 2. init --auto ----------------------------------------------------
     print("\n[2/9] sheaf init --auto --json")
@@ -270,26 +273,12 @@ def run_risk_scan(failures: list) -> None:
         readme = ""
 
     if readme:
-        # Run pytest --collect-only to get actual count
-        rc, out, _ = _run([sys.executable, "-m", "pytest", "--collect-only", "-q",
-                          "--basetemp", ".pytest-tmp-release-check"])
-        actual_count = 0
-        if rc == 0:
-            count_match = re.search(r"(\d+)\s+tests?\s+collected", out)
-            if count_match:
-                actual_count = int(count_match.group(1))
-        if actual_count:
-            check(f"README test count matches (reported {actual_count})",
-                  str(actual_count) in readme,
-                  "README badge/body may be stale")
-        else:
-            check_warn("pytest --collect-only ran, but count not parseable",
-                       False, "could not determine live test count")
+        check("README links to CI results", "actions/workflows/ci.yml" in readme)
 
         # Check that README mentions pip install correctly
         check("README has pip install sheaf-ai", "pip install sheaf-ai" in readme)
         check("README has GitHub URL",
-              "github.com/zhelunSun/sheaf-ai" in readme.lower())
+              "github.com/zhelunsun/sheaf-ai" in readme.lower())
 
         # Check for broken relative links (quick heuristic)
         broken_links = []
@@ -302,42 +291,25 @@ def run_risk_scan(failures: list) -> None:
 
     # --- 11. Version management alignment ----------------------------------
     print("\n[11/13] Version management alignment")
-    # pyproject.toml
-    pyp = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    pyp_ver = re.search(r'version\s*=\s*"([^"]+)"', pyp)
-    pyp_version = pyp_ver.group(1) if pyp_ver else None
-    check("pyproject.toml version found", pyp_version is not None)
-    if pyp_version:
-        check(f"pyproject.toml version = 0.7.0 (got {pyp_version})",
-              pyp_version == "0.7.0")
+    version = project_version()
+    changes = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    try:
+        check_identity(version, changes)
+    except ValueError as exc:
+        check("changelog matches project version", False, str(exc))
 
-    # git tag
     if _command_exists("git"):
-        rc, out, _ = _run(["git", "describe", "--tags", "--abbrev=0"])
-        latest_tag = out.strip() if rc == 0 else None
-        if latest_tag:
-            check(f"latest git tag = v0.7.0 (got {latest_tag})",
-                  latest_tag == "v0.7.0")
+        rc, out, _ = _run(["git", "tag", "--points-at", "HEAD", "--list", "v*"])
+        tags = out.splitlines()
+        check("git tag lookup succeeded", rc == 0)
+        if ".dev" in version:
+            check("development snapshot is untagged", not tags)
         else:
-            check_warn("git describe --tags returned no tag", False,
-                       "repository may not have any release tags")
+            check(f"tag v{version} points to HEAD", tags == [f"v{version}"], str(tags))
 
-        # Verify tag is on current commit
-        rc2, out2, _ = _run(["git", "rev-parse", "HEAD"])
-        head_sha = out2.strip()[:8] if rc2 == 0 else ""
-        rc3, out3, _ = _run(["git", "rev-list", "-n", "1", "v0.7.0"])
-        tag_sha = out3.strip()[:8] if rc3 == 0 else ""
-        if head_sha and tag_sha:
-            check(f"git tag v0.7.0 is on HEAD ({tag_sha} == {head_sha})",
-                  tag_sha == head_sha,
-                  f"tag points to {tag_sha} but HEAD is {head_sha} — may need re-tag")
-
-    # __init__.py version resolution
     rc, out, _ = _run([sys.executable, "-c",
                        "from sheaf_ai import __version__; print(__version__)"])
-    init_version = out.strip() if rc == 0 else "ERROR"
-    check(f"__init__.py resolves to 0.7.0 (got {init_version})",
-          init_version == "0.7.0")
+    check(f"module reports {version}", rc == 0 and out.strip() == version, out.strip())
 
     # --- 12. Issue & milestone health --------------------------------------
     print("\n[12/13] Issue & milestone health")
@@ -348,7 +320,7 @@ def run_risk_scan(failures: list) -> None:
             issues = json.loads(out)
             open_count = len(issues)
             # Only flag if there are critical bugs open
-            bug_labels = {"bug", "P0", "critical", "blocker"}
+            bug_labels = {"bug", "p0", "critical", "blocker", "release-blocker"}
             critical_open = [
                 issue
                 for issue in issues
@@ -366,15 +338,13 @@ def run_risk_scan(failures: list) -> None:
         else:
             check_warn("gh issue list failed", False, "may need gh auth")
 
-        # Check if a v0.7.0 milestone is closed
-        rc, out, _ = _run(["gh", "api", "repos/zhelunSun/sheaf-ai/milestones", "--jq",
-                           ".[] | select(.title | test(\"0.7\")) | {title,state,open_issues,closed_issues}"])
-        if rc == 0 and out.strip():
-            ms = json.loads(out) if out.strip().startswith("{") else None
-            if ms:
-                check_warn(f"milestone {ms.get('title')} closed: {ms.get('state')}",
-                           ms.get("state") == "closed",
-                           f"{ms.get('open_issues')} open issues remaining")
+        target = "v" + release_line(version)
+        rc, out, _ = _run(["gh", "api", "repos/zhelunSun/sheaf-ai/milestones?state=all"])
+        if rc == 0:
+            for ms in json.loads(out):
+                if ms["title"].split()[0] == target:
+                    check_warn(f"milestone {target} open issues", ms["open_issues"] == 0,
+                               str(ms["open_issues"]))
 
         # Recently closed — regression check
         rc, out, _ = _run(["gh", "issue", "list", "-s", "closed", "-L", "5", "--json", "number,title,closedAt"])
@@ -446,7 +416,7 @@ def main() -> int:
     sys.path.insert(0, str(REPO_ROOT))
 
     print("=" * 68)
-    print("  Sheaf v0.7.0 Pre-Release Gate")
+    print(f"  Sheaf {project_version()} Pre-Release Gate")
     print("  Part A — Functional Smoke (9 steps) + Part B — Risk Scan (4 steps)")
     print("=" * 68)
     print(f"  REPO_ROOT: {REPO_ROOT}")
@@ -475,7 +445,7 @@ def main() -> int:
             print(f"     - {f}")
         print("=" * 68)
         return 1
-    print("  \u2705 All checks passed — Sheaf v0.7.0 is ready to launch.")
+    print("  \u2705 Enabled checks passed. Review skips and the release checklist before tagging.")
     print("=" * 68)
     return 0
 

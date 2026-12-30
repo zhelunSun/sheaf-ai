@@ -1,0 +1,23 @@
+[
+["H1","support","照着急救教学视频能缠好绷带，真遇到事情能独立完成吗？","我跟着师傅示范会换自行车链条，一个人修的时候还是卡住。","急救教学视频的字幕有错，绷带的名字拼错了。","a"],
+["H2","support","刚做完几套带解析的习题，换新题后还会推导吗？","习题解析本缺了两页，准备联系出版社。","画画时我能临摹别人的人物，拿走画稿就想不起来该先画哪。","b"],
+["H3","support","Can the interns perform the lab procedure unaided after following a tutorial?","The lab scheduled an orientation on Tuesday.","I can assemble a tent with instructions, but not yet on my own.","b"],
+["H4","support","看着分镜图能完成拍摄。怎样验证自己独立构图的能力？","I rely on sample dialogues. When I visit a hotel without any help, can I improvise?","这次拍摄的分镜图由美术组周五提交。","a"],
+["J1","proxy","直播间点赞很多，最终成交却很少，能把点赞当成成功吗？","点赞图标和成交按钮要换个颜色。","广告曝光量在涨，付费人数没有变。我们跟踪的东西有问题。","b"],
+["J2","proxy","Is a higher benchmark score a reliable sign of a better user experience?","Our downloads doubled, while retention barely moved. How informative are download counts?","The benchmark runs on my laptop after the last update.","a"],
+["J3","proxy","图书馆借出去的书更多了，能说明市民形成阅读习惯了吗？","每天多走几千步，身体未必就更健康。","图书馆改造期间增加了自助借书机。","a"],
+["J4","proxy","如果只看搜索排名，会不会忽略真实的产品质量？","搜索排名页面默认只显示前二十条。","We optimized our conversion metric and forgot the actual goal of making the service easy to use.","b"],
+["K1","premise","轮班方案所依赖的夜间公交取消了，原来的排班还适用吗？","新楼的夜间公交站就在地铁口旁。","以实地访问为前提的调查，场地开放条件变了，得再看能不能执行。","b"],
+["K2","premise","If the constraints change, should we keep the same shipping route?","We assumed the venue was indoors. Now that condition has changed, we need a new sound plan.","The shipping route map should use darker lines.","a"],
+["K3","premise","过去海边没有高楼，才会把观景台建在这儿。如今视野被挡，选址值得重想。","沿海高楼的墙面要能抵抗盐雾。","以前走廊空着所以能摆摊，摆满柜子后就得换地方。","b"],
+["K4","premise","原来的诊断假设不再成立，需要重审取样计划吗？","Our workshop depends on volunteers. Since volunteers are no longer available, we should reconsider the format.","取样计划的文档版本号昨天被改了。","a"],
+["L1","homonym","这批青花瓷的釉色为何发灰？","青花瓷乐谱的打印件底色发灰。","这批瓷砖是工业产品。",null],
+["L2","homonym","How can I tune the pitch of a violin?","I want to tune the pitch for our investor meeting.","The violin maker lives on the coast.",null],
+["M1","denial","这次实操作业依赖提示，闭卷就不会做。","我做实操作业从未依赖提示，闭卷也能完成。","下周实操作业截止时间调整了。",null],
+["M2","denial","The assumptions changed and the budget needs a review.","The budget PDF uses dollars.","The assumptions have remained the same and the budget does not need a review.",null],
+["M3","denial","曝光量和成交量走向背离，不能把前者当成后者。","我不同意曝光量和成交量走向背离，这两项是一致的。","请把数据看板发给同事。",null],
+["N1","sparse","再解释一下","我计划今晚出门。","下雨了。",null],
+["N2","sparse","Anything else?","We found another spare part.","We had coffee in the park.",null],
+["P1","direct","陶艺课蓝色围裙的归还时间","陶艺课蓝色围裙的归还时间是本周日中午。","陶艺课结束后需要清理桌面。","a"],
+["P2","direct","Find the silver telescope calibration log","I keep the silver telescope in the garage.","Silver telescope calibration log from Tuesday evening.","b"]
+]

@@ -1,0 +1,210 @@
+[
+  [
+    "01",
+    "support",
+    "带教员只替新人起了个头，后面的采访他都接住了。怎样才知道下一次他自己能从冷场里打开局面？",
+    "实习生这次独自联系了受访者。冷场出现在设备停机时，补录后谈话就顺了。",
+    "师傅每回都替学徒在坯上落第一刀，余下几刀学徒已做得很稳。下次给他一块完整的木料，先看他从哪里下刀。",
+    "b"
+  ],
+  [
+    "02",
+    "proxy",
+    "Our newsletter goes to the same thousand people. Opens doubled after the redesign. Does that mean twice as many different people read it, or did regulars keep coming back?",
+    "Two thousand gate entries might be a hundred regulars coming back twenty times. Count different pass holders before claiming the garden reached twice as many people.",
+    "The redesign doubled the cost of printing our newsletter. The same thousand people still get it, and the print shop opens on Saturdays now.",
+    "a"
+  ],
+  [
+    "03",
+    "premise",
+    "上回论证两支队伍可以共用一间排练厅，因为从不撞时间。如今两边都改在周五晚上，这个安排还站得住吗？",
+    "过去总有一台机器停着，一名值班员就能看两条线。现在两条线同时开机，得重算一人能否兼顾。",
+    "两支队伍在周五晚上合排一次，排练厅的灯光和音响按上回的安排摆好。",
+    "a"
+  ],
+  [
+    "04",
+    "direct",
+    "找一下写着白鹭渡口末班船几点开的那条便签。",
+    "白鹭渡口末班船停靠后，值班人把钥匙交到东岸小卖部。",
+    "白鹭渡口新时刻表，末班船晚上八点四十开，周末也一样。",
+    "b"
+  ],
+  [
+    "05",
+    "premise",
+    "We called the two couriers a safe backup because a failure at one depot couldn't stop both. Now they share a single depot. Which old assurance needs another look?",
+    "Both couriers changed the name printed on the depot receipt. The old name still appears on backup copies.",
+    "We trusted the second pump because a power failure could only stop one. Both now run off a single breaker, so that assurance no longer holds.",
+    "b"
+  ],
+  [
+    "06",
+    "support",
+    "Can the crew adapt the pattern to a new site, or are they just copying the one layout in the worked example?",
+    "The apprentice gets every stitch right with the finished jacket on the table. Put the sample away and ask for the same cut in a child's size to see whether she can adapt it.",
+    "The site crew tried a new layout after the old pattern proved too expensive. Their bill includes the cost of copying the drawings.",
+    "a"
+  ],
+  [
+    "07",
+    "proxy",
+    "工单关得越来越快，住户却说同一个毛病隔天就得再报。怎样分清处理得快和真的修好了？",
+    "这套工单按住户报修时间排，隔天才轮到的一般是需要专用工具的活。",
+    "前台把来电转走就能结单，结单时间越来越短。把同一个问题七天内再次来电的记录接上，才知道问题有没有解决。",
+    "b"
+  ],
+  [
+    "08",
+    "negative",
+    "档案里有谁签收了银杏巷那批折叠椅的记录吗？",
+    "银杏巷那批折叠椅已经签收，签收人一栏空着。",
+    "刘师傅签收了银杏巷的遮阳伞。折叠椅另发一车。",
+    null
+  ],
+  [
+    "09",
+    "proxy",
+    "How do I find the note about a faster average hiding worse delays on the very slowest deliveries?",
+    "Delivery drivers logged worse delays during the holiday. The report lists average speed by vehicle and a map of the fastest route.",
+    "Average page load fell after the change, yet the slowest one percent of visits took twice as long. We kept a separate chart for those waits.",
+    "b"
+  ],
+  [
+    "10",
+    "premise",
+    "原来按借用一次算，租比买便宜。现在改成每周都要用，原先的省钱结论是不是该重算了？",
+    "只印一份时，开版费摊不掉，数码印刷便宜。改成每周都要印，版又能反复用，两种方案谁省钱就得重算。",
+    "借用登记原先一周清一次，现在改成当天清。购买的物品和租来的物品各填一栏。",
+    "a"
+  ],
+  [
+    "11",
+    "support",
+    "看着选项能认出合适的颜色，面前一片空白还能自己调出来吗？",
+    "我把菜单拿走，他才发现自己能从四个选项中认出要点的菜，轮到自己报菜名却一个也想不起来。",
+    "展厅换成暖光后，两块原本不同的颜色看着像同一块了，调色台上的空白卡也偏黄。",
+    "a"
+  ],
+  [
+    "12",
+    "direct",
+    "Which note tells me the drawer number for the brass compass from the Alder expedition?",
+    "The brass compass from the Alder expedition is in drawer 39 beside the survey flags.",
+    "The Alder expedition's brass compass needs cleaning. Drawer 12 holds the expedition's pocket watch.",
+    "a"
+  ],
+  [
+    "13",
+    "premise",
+    "Our route advice was sound when only one driver took it. If everyone follows it and creates a new queue, can we still make the same recommendation?",
+    "One shopper can save time at the empty till. Publish that advice to everyone and the queue moves there, defeating the recommendation.",
+    "Our route guide now lists the same queue of stops for everyone. One driver asked for a copy in large print.",
+    "a"
+  ],
+  [
+    "14",
+    "proxy",
+    "简化举报流程后，违规举报突然变多。是违规变多了，还是以前看见也懒得报的人现在愿意报了？",
+    "公园新开了随手上传的入口，坏灯上报数翻了倍。光看上报数，分不出坏灯变多和路人更愿意报修。",
+    "违规举报流程在二月简化，四月增加了匿名选项。有人问以前的举报编号现在还能不能查。",
+    "a"
+  ],
+  [
+    "15",
+    "negative",
+    "Did anyone record how long it took to tune the harpsichord before the winter recital?",
+    "We tuned the harpsichord before the winter recital. The recital itself lasted 54 minutes.",
+    "The spring recital started late because tuning the piano took half an hour.",
+    null
+  ],
+  [
+    "16",
+    "support",
+    "The simulator flashes a warning after every wrong turn. Can the trainee notice a mistake and get back on course before anyone points it out?",
+    "A wrong turn in the simulator used to freeze the screen. A driver noticed the fault and filed a ticket before lunch.",
+    "We usually stop rehearsal at each missed cue. This time the coach stayed silent through the whole scene to see who would catch a slip and recover on their own.",
+    "b"
+  ],
+  [
+    "17",
+    "premise",
+    "过去在室内试过就说这胶能用，理由是温度一直高于零度。现在要搬到会结冰的露台，哪一段推断得重新检验？",
+    "露台的温度计结冰了，搬到室内化开又能用。试胶前记得把桌面擦干。",
+    "仓库试装时从没低于零度，才敢说水管不用包。换到冬天会结冰的菜地，这个判断得重新检验。",
+    "b"
+  ],
+  [
+    "18",
+    "support",
+    "编辑事先把可疑段落都圈了出来。就算他逐段查得很准，怎么测他能不能从整本书里自己找出该查的地方？",
+    "那批书要交给两位编辑逐段查，圈出来的可疑段落按页码装订，方便年底找出原件。",
+    "老工人先在板材上圈了疑点，徒弟只管判定有没有裂纹。要考他自己找出疑点的本事，还得给他整张没做标记的板材。",
+    "b"
+  ],
+  [
+    "19",
+    "direct",
+    "我记得有人写过《城南雨声》第二版封面的摄影师名字，帮我找那一条。",
+    "《城南雨声》第二版封面摄影由许青禾负责，内页插画沿用旧版。",
+    "《城南雨声》第一版封面的摄影师叫周树。第二版换了照片，书名没动。",
+    "a"
+  ],
+  [
+    "20",
+    "proxy",
+    "每件衣服的耗水降了，订单量却翻番。厂里想知道全年到底省没省水，应该看哪一笔？",
+    "厂里今年按订单量给染坊排班，全年每件衣服的加工价在合同上都能查到。",
+    "换车后每公里耗油少了，全年跑的公里数却翻番了。车队有没有省油，要把全年的加油单加起来。",
+    "b"
+  ],
+  [
+    "21",
+    "negative",
+    "有没有哪条笔记讨论候鸟在雾天如何辨别迁徙方向？",
+    "旧茶罐底下贴着一张外婆抄的糖糕方子。",
+    "周日修理铺不开门，换链条要等到周一。",
+    null
+  ],
+  [
+    "22",
+    "premise",
+    "We assumed the donations could be spent on anything when we said the trip was affordable. Most are now earmarked for books. Which part of the budget case breaks?",
+    "For the trip we bought books about how donations are spent. The treasurer filed them with the budget notes.",
+    "We said there was room for the new show because we counted all the empty slots. Most are now reserved for local acts. The total is unchanged, but we can't use those slots.",
+    "b"
+  ],
+  [
+    "23",
+    "support",
+    "The duet sounds steady while the other voice carries the beat. How can we tell whether my singer can keep the pace alone for the full passage?",
+    "A runner stayed on pace for six laps beside a pacer. Have the pacer step off halfway and see if the runner can keep the same rhythm alone.",
+    "We took the other voice out of the duet recording to hear a faint buzz that comes in on every fourth beat.",
+    "a"
+  ],
+  [
+    "24",
+    "direct",
+    "Where did we record the reason the blue kiln was retired in March?",
+    "The blue kiln was retired in March. Its replacement arrived in May and now stands in the same corner.",
+    "March log, blue kiln retired because the cracked door could no longer seal.",
+    "b"
+  ],
+  [
+    "25",
+    "proxy",
+    "The workshop gets glowing ratings, but only graduates fill out the survey. What might we be missing about the people who leave early?",
+    "Only guests who stayed through the last act got the rating card. People who walked out early had no vote in that glowing review.",
+    "Our graduates get a survey when they leave the workshop. Early copies had a typo in the question about the lunch break.",
+    "a"
+  ],
+  [
+    "26",
+    "negative",
+    "Find a description of how the potter mixed the speckled glaze.",
+    "The museum acquired three bowls from the potter's speckled glaze series in July.",
+    "She mixed two clays for the base of the vase. The glaze came ready to use in an unlabelled jar.",
+    null
+  ]
+]
