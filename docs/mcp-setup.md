@@ -112,7 +112,7 @@ After setup:
 
 ## Available MCP Tools
 
-Sheaf's MCP surface is intentionally lean — **4 core tools** cover ~90% of agent workflows and keep the schema small (~1.5k tokens). See [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91) for the rationale.
+The ordinary library server lists **4 core tools** by default. See [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91) for the rationale.
 
 | Core tool | Description |
 |-----------|-------------|
@@ -121,7 +121,9 @@ Sheaf's MCP surface is intentionally lean — **4 core tools** cover ~90% of age
 | `sheaf_crystallize` | Crystallize knowledge cards from a topic |
 | `sheaf_get_card` | Get full details of a knowledge card |
 
-7 more tools (`sheaf_list`, `sheaf_get`, `sheaf_correct`, `sheaf_insights`, `sheaf_crosscheck`, `sheaf_list_cards`, `sheaf_collect_batch`) stay reachable via the `sheaf` CLI (`--json`) or MCP `tools/call` — their handlers are kept for backward compatibility. Re-expose the full set with `SHEAF_MCP_TOOLS=all`. For Claude Code & Codex, `sheaf setup` also deploys a bundled skill / AGENTS note that tells the agent when to use the CLI for these.
+The published v0.7.0 server also handles `sheaf_list`, `sheaf_get`, `sheaf_correct`, `sheaf_insights`, `sheaf_crosscheck`, `sheaf_list_cards` and `sheaf_collect_batch`. The Alpha branch adds `sheaf_memory_apply`, `sheaf_memory_snapshot` and `sheaf_memory_history`. Set `SHEAF_MCP_TOOLS=all` to list all 11 or 14 tools respectively.
+
+The default listing keeps the prompt small. Unlisted handlers remain callable via `tools/call`. To share one selected connection, use the [separate read-only Idea Threads endpoint](idea-threads.md#give-a-second-assistant-access) and isolate the host's access to the ordinary library.
 
 ---
 

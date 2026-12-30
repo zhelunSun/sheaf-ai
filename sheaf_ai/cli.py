@@ -1340,12 +1340,12 @@ def _config(p: argparse.Namespace) -> None:
             default_mark = "  *" if pr["is_default"] else ""
             print(f"{pr['name']:<15} {pr['api_key']:<18} {pr['default_model']:<30}{default_mark}")
         print()
-        print("Tip: sheaf config use <provider>  to switch default")
+        print("Tip: sheaf config use --provider <provider-id>  to set the saved default")
         return
     if action == "use":
         provider = p.provider
         if not provider:
-            print("Usage: sheaf config use <provider-id>")
+            print("Usage: sheaf config use --provider <provider-id>")
             sys.exit(get_exit_code_from_key("CONFIG"))
         try:
             config_use(provider)
@@ -1357,7 +1357,7 @@ def _config(p: argparse.Namespace) -> None:
     if action == "remove":
         provider = p.provider
         if not provider:
-            print("Usage: sheaf config remove <provider-id>")
+            print("Usage: sheaf config remove --provider <provider-id>")
             sys.exit(get_exit_code_from_key("CONFIG"))
         config_remove(provider)
         print(f"✅ Provider '{provider}' removed from config")

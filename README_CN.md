@@ -27,47 +27,63 @@
 
 ## 试一次 Idea Threads（0.8 Alpha 候选）
 
-在这个分支的源码目录中，用 Python 3.10+ 的虚拟环境运行以下命令。演示用虚构资料，运行时无需模型密钥。停止服务时清空演示库。
+Idea Threads 需要安装 [Alpha 分支源码](https://github.com/zhelunSun/sheaf-ai/tree/codex/idea-threads)。[已发布的 v0.7.0](https://github.com/zhelunSun/sheaf-ai/releases/tag/v0.7.0) 没有 `thread` 命令。请在新的 Python 3.10+ 虚拟环境中运行下列命令。如果已经在该分支的源码目录里，从安装步骤开始。
 
 ```bash
+git clone --branch codex/idea-threads https://github.com/zhelunSun/sheaf-ai.git
+cd sheaf-ai
 python -m pip install -e .
+sheaf --version
 sheaf thread desk
 ```
 
-点「换个例子」切到第 4 题，试着找配送延误的原文。点「也查全部收藏」，会看到一条网页加载的类比，以及它为什么不能直接解释快递延误。
+演示用虚构资料，离线运行，无需模型密钥。点「换个例子」切到第 4 题，再点「也查全部收藏」。试用台会提示没找到配送延误的原文，同时展示一条网页加载的类比，说明它为什么不能直接解释快递延误。
 
-选「只摘录这段」或「摘录并保留联系」，再搜「最慢的那 1%」。两种操作都能让你从手记和摘录里直接找回原话，后者还保留了原问题和类比理由。保留不代表认可，也不会给其他助手新增权限。
+选「只摘录这段」或「摘录并保留联系」，再搜「最慢的那 1%」。两种操作都能让你从手记和摘录里直接找回原话，后者还保留了原问题和类比理由。保留不代表认可，也不会给其他助手新增权限。按 Ctrl+C 停止服务后清空演示库。
 
-默认按连续原文片段查找。类比依赖少量本地规则，换个说法就可能漏掉。需要跨会话保存时，用 `sheaf thread desk --library` 并确认资料库位置。[私人库与授权](docs/idea-threads.md) · [产品方向](docs/PRODUCT-DESIGN-INDEX.md) · [失败样例](evals/idea-threads/README.md)
+**想在下一次打开时接着用**，请运行 `sheaf thread desk --library`，点击「查看资料库位置」确认目录。在不同目录间工作时，可将 `SHEAF_DATA_DIR` 固定为同一个绝对路径。[私人库与授权](docs/idea-threads.md) · [产品方向](docs/PRODUCT-DESIGN-INDEX.md)
 
-## 使用已发布的收藏与检索工具
+### 哪些搜索会用到向量？
 
-**1 · 安装（全平台通用）：**
+| Alpha 命令 | 查什么 | 怎么查 |
+| --- | --- | --- |
+| `sheaf thread desk` | 手记和摘录，本次可扩大到已索引的本机收藏 | 先查连续原文片段。没找到时，本地规则最多推荐一条类比。两种范围都不调用向量或大模型服务。 |
+| `sheaf search "关键词" --json` | 已收藏的文章和笔记（Entry） | 关键词排序可结合向量分数。输出的 `semantic_backend`、`degraded` 和 `reason` 分别说明后端、是否降级和原因。 |
+| `sheaf crystallize --semantic "问题"` | 知识卡片 | 使用单独的卡片向量索引。 |
+
+试用台容易漏掉换了说法的问题。在[一组独立合成题](evals/idea-threads/README.md)中，它找到了 4/4 条逐字原文，未选中 18 道跨领域类比题的指定答案。重建 Entry 向量索引不会改变试用台的结果。
+
+需要 Entry 向量搜索时，先[配置向量服务](.env.example)，再运行 `sheaf search-index --rebuild`。向量客户端默认读取 `OPENAI_API_KEY`。换用其他服务时，请核对 `EMBEDDING_API_KEY_ENV`、`EMBEDDING_BASE_URL` 和 `EMBEDDING_MODEL`。建索引和语义查询可能将文本发送给相应提供商并产生费用。
+
+## 使用 v0.7.0 的收藏与检索工具
+
+建议给已发布版本单独建一个环境。如果已安装 Alpha 并打算继续用它，请跳过下面的包安装步骤。
+
+**1 · 安装并配置模型提供商**
 
 ```bash
-pip install sheaf-ai
-sheaf config setup     # 一次性：选一个提供商，粘贴任意 OpenAI 兼容的 API Key
+python -m pip install sheaf-ai==0.7.0
+sheaf config setup     # 配置分类和摘要使用的模型提供商
 ```
 
-**2 · 接入你的 agent：**
+**2 · 按需接入助手，以 Codex 为例**
 
 ```bash
-sheaf setup            # 自动识别 Claude Code / Codex / Cursor / Windsurf / WorkBuddy，
-                       # 写入 MCP 配置 + 部署内置 skill / 说明书
+sheaf setup --target codex --dry-run  # 预览客户端配置
+sheaf setup --target codex            # 写入配置
 ```
 
-**3 · 用起来：**
+**3 · 保存并查找笔记**
 
 ```bash
-sheaf collect https://arxiv.org/abs/2401.00000   # 收藏链接
-sheaf search-index --rebuild                     # 可选：构建 Entry embedding，会调用提供商
-sheaf search "transformer architecture"          # 混合搜索；降级时给出诊断
-sheaf crystallize AI                             # 可选：结晶知识卡片
+sheaf collect --text "撤掉提示以后，再测一次能否独立完成。"
+sheaf search "独立完成"   # v0.7.0 的全文搜索
+sheaf list                # 查看已保存的条目
 ```
 
-无需 Sheaf 账号或托管存储。语料本地保存 —— 项目目录内为 `./data/`，否则为 `~/.sheaf/data`，格式 Markdown + JSON；模型推理发送到你配置的提供商。可用 `SHEAF_DATA_DIR` 覆盖数据路径。
+无需 Sheaf 账号或托管存储。收藏保存在本地，模型请求发送给你配置的提供商。下文以 Alpha 分支为准。
 
-> **Claude Code 上更快 —— 完全免安装：**
+> **使用 uvx 接入 Claude Code（已发布版本）**
 > ```bash
 > claude mcp add sheaf -- uvx --from sheaf-ai sheaf-mcp
 > ```
@@ -110,11 +126,10 @@ $ sheaf crystallize AI
 <details>
 <summary>技术保证与实验依据</summary>
 
-实验性的证据治理路径更严格。ledger schema 3 会验证 `quote` 或字符区间证据身份，
-并可重放旧 ledger。`evidence-rule-v3` 只按相同 `source_key`、可信的完整 SHA-256
+实验性的证据账本使用 schema 4，记录算法版本、治理版本与证据使用标识，核验原文引用或字符区间，并能重放旧账本。`evidence-rule-v3` 只按相同 `source_key`、可信的完整 SHA-256
 evidence digest、或已持久化的 `exact` / `near_duplicate` 关系形成 non-duplicate
 group；普通自声明 provenance 绝不能覆盖去重。这些 group 还不等于可信的独立确认：
-`independent_source_count` 仍保守记为 `1`，corroboration bonus 关闭。已有本地追加式
+`independent_source_count` 最高记为 `1`，corroboration bonus 关闭。已有本地追加式
 provenance registry，将管理员声明绑定到具体 Entry、来源与完整 evidence digest；
 缺失、冲突、损坏或撤销记录时降到 tier `U`。有效记录可授予来源等级、primary/authority
 范围和纠正关系；SHA-256 链提供完整性线索，不构成身份认证。v1/v2 历史评分按原算法重放。
@@ -145,8 +160,7 @@ decision 与 evidence ledger 仍是独立文件，可通过 receipt-first 对账
 evaluator-only qrels 的 hash，并在加载 qrels 前产生 ranking。已入库的 local-LSA 是
 经典 TF-IDF/SVD 基线，不是神经 embedding 结果。dev 选中
 `linear-0.25 @ 0.4`；held-out Recall@5 为 `0.9375`、MRR `1.0`、nDCG@5 `0.9498`、
-no-answer FPR `1.0`。它没有优于 keyword，也没有解决 abstention。真实 embedding 因
-缺少凭据尚未运行。详见[冻结检索报告](evals/retrieval-frozen/README.md)。
+no-answer FPR `1.0`。它没有优于关键词检索，两道无答案题均误报。后来的 query-support-v3 在已知标签上达到 Recall@5 `1.0`、nDCG@5 `0.9698` 和 FPR `0.0`，这次复测只能说明回归表现。该实验快照因缺少凭据未运行在线向量检索。详见[冻结检索报告](evals/retrieval-frozen/README.md)。
 
 当前 relevance gate 是 backend/version-specific 实验信号，不是概率或通用阈值；
 语义检索降级时，生产路径回到 keyword coverage 标尺。
@@ -155,26 +169,29 @@ no-answer FPR `1.0`。它没有优于 keyword，也没有解决 abstention。真
 
 ## 接入你的 Agent
 
-`sheaf setup` 为每个工具写入正确格式的 MCP 配置，并部署内置 skill / 说明书，让 agent 知道如何使用 Sheaf：
+`sheaf setup` 接入普通收藏库的 MCP 服务。请指定 Claude Code、Codex、Cursor、Windsurf 或 WorkBuddy 作为目标。Claude Code 和 Codex 还会安装使用说明。
 
 ```bash
 sheaf setup --target claude          # ~/.claude.json + ~/.claude/skills/sheaf-guide.md
 sheaf setup --target codex           # ~/.codex/config.toml + ~/.codex/AGENTS.sheaf.md
-sheaf setup --target cursor          # .cursor/mcp.json（另有 windsurf、workbuddy）
-sheaf setup                          # 自动检测当前环境 + 已安装的 agent
+sheaf setup --target cursor          # .cursor/mcp.json
+sheaf setup --target windsurf        # .windsurf/mcp.json
+sheaf setup --target workbuddy       # ~/.workbuddy/mcp.json
 sheaf setup --target codex --dry-run # 预览但不写入
 ```
 
-> **MCP 与 skill 一体安装。** `sheaf setup` 一次部署 MCP 服务器 **和** skill —— skill 告诉 agent *何时* 主动捕获笔记、何时从知识库召回,所以它不是可有可无的装饰。优先用它,而非裸 `uvx` 一行(那只接 MCP、不带 skill)。要一次全搞定(key + MCP + skill + 健康检查)用 `sheaf init --auto`。
+只想让另一个助手读取一条获准的联系时，使用 [Idea Threads 专用只读服务](docs/idea-threads.md#give-a-second-assistant-access)。需要在宿主侧隔离该客户端对普通收藏库、命令行和本地文件的访问。
 
-MCP 服务器默认暴露 **4 个核心工具** —— `sheaf_collect`、`sheaf_search`、`sheaf_crystallize`、`sheaf_get_card` —— 刻意保持默认上下文精简。其余 10 个（含 3 个 evidence-memory 工具）仍可通过 CLI 或显式 MCP `tools/call` 调用；设 `SHEAF_MCP_TOOLS=all` 可暴露全部 14 个。完整工具矩阵与设计理由见 [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91)，接入细节见 [docs/mcp-setup.md](docs/mcp-setup.md)。
+普通收藏库的 MCP 服务默认列出 **4 个核心工具** —— `sheaf_collect`、`sheaf_search`、`sheaf_crystallize`、`sheaf_get_card` —— 刻意保持默认上下文精简。其余 10 个（含 3 个 evidence-memory 工具）仍可通过 CLI 或显式 MCP `tools/call` 调用；设 `SHEAF_MCP_TOOLS=all` 可暴露全部 14 个。完整工具矩阵与设计理由见 [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91)，接入细节见 [docs/mcp-setup.md](docs/mcp-setup.md)。
 
-Agent 还可经 **MCP Resources** 只读**浏览**知识库 —— `sheaf://entries/recent`、`sheaf://entries/{id}`、`sheaf://stats`、`sheaf://tags`（`resources/list` / `resources/read`）。规范见 [docs/agent-query-spec.md](docs/agent-query-spec.md)。
+Agent 还可经 **MCP Resources** 只读**浏览**知识库 —— `sheaf://entries/recent`、`sheaf://entries/{id}`、`sheaf://entries/{id}/raw`、`sheaf://stats`、`sheaf://tags`（`resources/list` / `resources/read`）。规范见 [docs/agent-query-spec.md](docs/agent-query-spec.md)。
 
 ## 命令一览
 
 ```bash
 sheaf help                       # 分组命令总览
+sheaf thread desk                # 临时演示库
+sheaf thread desk --library      # 本机持久保存的手记和摘录
 sheaf collect <url> | --text "…" # 收藏链接，或保存笔记（标记为 note）
 sheaf search <query>             # Entry 混合搜索（显示 id 与降级诊断）
 sheaf search-index --rebuild     # 显式构建或重建 Entry 向量索引
@@ -206,21 +223,21 @@ Sheaf 返回带类型的退出码，让 Agent 可按错误类型编程式分支�
 | 6 | `LLM` | LLM API 失败（限流、响应异常） |
 | 7 | `STORAGE` | 文件 I/O 或存储故障 |
 
-`--json` 模式下，错误负载含 `exit_code`、`exit_code_name`、`error_type`、`hint` 字段，便于程序化内省。
+结构化 CLI 错误包含 `exit_code` 和 `exit_code_name`，`error_type` 和 `hint` 为可选字段。
 </details>
 
 ## 隐私 & 本地优先
 
-**你的持久化语料留在本机；推理去向由你选择的模型提供商决定。**
+**Sheaf 在本机保存资料，模型请求发送给所配置的提供商。**
 
-- 所有内容本地存储 —— 项目目录内为 `./data/`，否则为 `~/.sheaf/data`（可用 `SHEAF_DATA_DIR` 覆盖）
+- `SHEAF_DATA_DIR` 优先。未设置时，若当前目录有 `.git`、`.env` 或 `.sheaf` 标记，则使用 `./data/`。否则使用 `~/.sheaf/data`。
 - LLM 调用发送到**你选择的** API 提供商 —— 不经 Sheaf 中转
 - 无遥测、无分析、无账号
-- 开放的本地 Markdown 和 JSON/JSONL 文件，可直接读取；受支持的导出与恢复范围见[功能计划](docs/PRODUCT-FEATURES.md#pf-06--export-and-restore-a-minimal-local-library)。
+- 收藏保存为本地文本、Markdown 和 JSON/JSONL。Idea Threads 在同一目录使用 `idea-threads.sqlite3`。参见[导出与恢复计划](docs/PRODUCT-FEATURES.md#pf-06--export-and-restore-a-minimal-local-library)。
 
 ## 配置
 
-推荐用 `sheaf config setup` —— 交互式、OS 无关，Key 安全存入 `~/.sheaf/config.json`。支持任何 OpenAI 兼容端点：
+`sheaf config setup` 将对话模型的配置和密钥保存在 `~/.sheaf/config.json`，请妥善保管该文件。下表列出[提供商配置](sheaf_ai/providers.py)中的默认对话模型。
 
 | 提供商 | Key 环境变量 | 默认模型 |
 |---|---|---|
@@ -231,9 +248,11 @@ Sheaf 返回带类型的退出码，让 Agent 可按错误类型编程式分支�
 | Groq | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 
 ```bash
-sheaf config use deepseek        # 切换默认提供商
-sheaf config list                # 查看已配置的提供商
+sheaf config use --provider deepseek  # 将默认提供商写入 config.json
+sheaf config list                    # 查看已配置的提供商
 ```
+
+仅保存默认提供商，运行时仍可能选到另一家。启动 Sheaf 前请在进程环境中显式指定 `DEFAULT_PROVIDER`，例如 `DEFAULT_PROVIDER=deepseek`。向量服务需要单独配置。
 
 <details>
 <summary><b>高级：环境变量 / <code>.env</code>（CI 或临时使用）</b></summary>
@@ -252,6 +271,7 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # 可选 —— 非 OpenAI �
 ## 架构
 
 ```
+手记或摘录 → Idea Threads → 本人查找 → 按需授权单条读取
 来源 → 收藏与规范化 → Entry → 检索 → Agent
                          ↓
                   来源集合 → 结晶 → KnowledgeCard
@@ -264,7 +284,8 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # 可选 —— 非 OpenAI �
 | `sheaf_ai/` | 核心 — 管道、存储、搜索、CLI、MCP 服务器、结晶引擎 |
 | `sheaf_cards/` | 知识卡片引擎 — 基础类型、向量嵌入、生成 |
 | `prompts/` | LLM 提示模板（分类、摘要、结晶） |
-| `data/` | 本地知识库（JSONL + Markdown，已 gitignore） |
+| `sheaf_ai/threads/` | 本机试用台、原文核验、思路存储与单条授权读取 |
+| `data/` | 项目内默认知识库（已 gitignore） |
 
 应用层、领域层、基础设施边界和分阶段开发计划见
 [架构与评测约定](docs/ARCHITECTURE-AND-EVALUATION.md)。
@@ -278,10 +299,12 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # 可选 —— 非 OpenAI �
 ## 开发
 
 ```bash
-git clone https://github.com/zhelunSun/sheaf-ai.git && cd sheaf-ai
+git clone --branch codex/idea-threads https://github.com/zhelunSun/sheaf-ai.git
+cd sheaf-ai
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
 python evals/core-algorithms/run_offline_eval.py --compact
+python evals/idea-threads/review_analogies.py
 python -m ruff check sheaf_ai/ tests/ sheaf_cards/
 ```
 
@@ -291,7 +314,7 @@ python -m ruff check sheaf_ai/ tests/ sheaf_cards/
 
 Sheaf 处于早期 Alpha。当前在验证一段旧思考能否帮助人继续眼前的任务，以及什么情况下应该留空。[推进计划](docs/NEXT-PHASE-PLAN.md)
 
-Chrome 扩展（`extension/`）提供任意网页的一键收藏与搜索：用 `sheaf serve` 启动本地 API，在 Chrome → 管理扩展 → 开发者模式中加载 `extension/`，然后 `Alt+Shift+S` 或右键任意页面 → "🌾 Collect with Sheaf"。
+[实验性 Chrome 扩展](extension/README.md)支持收藏 HTTP(S) 网页和搜索普通收藏库。扩展和 Python 包分别管理版本号。本地试用建议从同一份源码安装两者。在源码目录运行 `python -m pip install -e ".[server]"`，再用 `sheaf serve` 启动本机 API。在 Chrome 开发者模式中加载 `extension/`，可从弹窗或按 `Alt+Shift+S` 收藏。
 
 **试试看**：选一个正在处理的问题，保存几份相关来源，让 Agent 据此做一次比较或解释，检查返回的出处和结论是否有用。欢迎通过 Issue 或 Discussion 告诉我们阻碍和实际收益。
 

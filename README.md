@@ -27,45 +27,63 @@ You remember what you decided. Can you find the objection that almost changed yo
 
 ## Try Idea Threads (0.8 Alpha candidate)
 
-From a checkout of this branch, use a Python 3.10+ virtual environment. The Chinese-language demo runs offline with synthetic notes and needs no API key. Stopping the service clears the demo library.
+Idea Threads requires the [Alpha source branch](https://github.com/zhelunSun/sheaf-ai/tree/codex/idea-threads). The [v0.7.0 release](https://github.com/zhelunSun/sheaf-ai/releases/tag/v0.7.0) has no `thread` command. Use a fresh Python 3.10+ virtual environment. If you already have the branch open, start at the install step.
 
 ```bash
+git clone --branch codex/idea-threads https://github.com/zhelunSun/sheaf-ai.git
+cd sheaf-ai
 python -m pip install -e .
+sheaf --version
 sheaf thread desk
 ```
 
-In example 4, expand the search to local articles with **也查全部收藏**. A web performance note offers an analogy for delivery times, with a reason to be cautious. Choose **只摘录这段** to save the passage or **摘录并保留联系** to keep the question and explanation too. Search for `最慢的那 1%` to find it in your excerpts.
+The Chinese-language demo runs offline with synthetic data and needs no API key. Select **换个例子** until you see 4 / 4, then expand the search to local articles with **也查全部收藏**. The desk reports that the delivery note is missing and shows a separate analogy about page loading times.
 
-The desk searches for a continuous phrase. Analogy suggestions use narrow offline patterns and often miss paraphrases. For persistent notes use `sheaf thread desk --library` and check the displayed library location. [Access and storage](docs/idea-threads.md) · [Failure cases](evals/idea-threads/README.md)
+Choose **只摘录这段** to save the passage or **摘录并保留联系** to keep the question and explanation too. Search for `最慢的那 1%` to find it in your excerpts. Saving a suggestion neither endorses it nor grants any access. Stop the server with Ctrl+C to clear the demo.
 
-## Published collection and search tools
+**To keep notes between sessions**, use `sheaf thread desk --library`. Confirm the folder under **查看资料库位置**. Set `SHEAF_DATA_DIR` to the same absolute path if you work from different directories. [Access and storage](docs/idea-threads.md)
 
-**1 · Install (works everywhere):**
+### Which search uses embeddings?
+
+| Alpha command | What it searches | How it works |
+| --- | --- | --- |
+| `sheaf thread desk` | Notes and excerpts, plus indexed local articles when you expand a search | Looks for a continuous phrase first. If none matches, local rules can offer one analogy. Both scopes run without embeddings or model calls. |
+| `sheaf search "query" --json` | Collected articles and notes (Entries) | Combines keyword ranking with optional semantic scores. Check `semantic_backend`, `degraded` and `reason` in the output. |
+| `sheaf crystallize --semantic "query"` | Knowledge cards | Uses a separate card embedding index. |
+
+The desk often misses paraphrases. In [one independent synthetic test](evals/idea-threads/README.md) it found 4/4 literal targets and none of 18 designated analogies. Building an Entry index leaves desk results unchanged.
+
+For optional Entry embeddings, configure an [embedding endpoint](.env.example) and run `sheaf search-index --rebuild`. The embedding client reads `OPENAI_API_KEY` by default. For other providers, check `EMBEDDING_API_KEY_ENV`, `EMBEDDING_BASE_URL` and `EMBEDDING_MODEL`. Indexing and semantic queries can send text to that provider and incur charges.
+
+## Collection and search with v0.7.0
+
+Use a separate environment for this release. If you installed the Alpha branch, skip the package installation below.
+
+**1 · Install and configure the provider**
 
 ```bash
-pip install sheaf-ai
-sheaf config setup     # one-time: pick a provider, paste an OpenAI-compatible API key
+python -m pip install sheaf-ai==0.7.0
+sheaf config setup     # choose a provider for classification and summaries
 ```
 
-**2 · Connect your agent:**
+**2 · Optionally connect a client such as Codex**
 
 ```bash
-sheaf setup            # auto-detects Claude Code / Codex / Cursor / Windsurf / WorkBuddy,
-                       # writes the MCP config + deploys the bundled skill
+sheaf setup --target codex --dry-run  # preview the config for your client
+sheaf setup --target codex            # apply it
 ```
 
-**3 · Use it:**
+**3 · Save and retrieve a note**
 
 ```bash
-sheaf collect https://arxiv.org/abs/2401.00000   # save a link
-sheaf search-index --rebuild                     # optional: Entry embeddings (provider call)
-sheaf search "transformer architecture"          # hybrid search; diagnostic keyword fallback
-sheaf crystallize AI                             # optional: distill knowledge cards
+sheaf collect --text "Test independent recall after removing hints."
+sheaf search "independent recall"                # full-text search in v0.7.0
+sheaf list                                       # inspect saved entries
 ```
 
-No Sheaf account or hosted storage is required. Your corpus lives locally — `./data/` inside a project, else `~/.sheaf/data` — as Markdown + JSON. Model inference is sent to the provider you configure. Override the data path with `SHEAF_DATA_DIR`.
+No Sheaf account or hosted storage is required. Sheaf stores your collection locally and sends model requests to the provider you configure. For the Alpha commands below, use the source checkout.
 
-> **Even faster on Claude Code — no install at all:**
+> **Claude Code with uvx (published package)**
 > ```bash
 > claude mcp add sheaf -- uvx --from sheaf-ai sheaf-mcp
 > ```
@@ -109,14 +127,14 @@ Each batch card carries **evidence tracing** (which sources contributed), **topi
 <details>
 <summary>Technical guarantees and experimental evidence</summary>
 
-The experimental evidence-governed path is deliberately stricter. Ledger
-schema 3 verifies quote or character-span evidence identity and replays older
-ledgers. `evidence-rule-v3` derives non-duplicate groups only from a shared
+The experimental evidence ledger uses schema 4. It records algorithm and
+governance versions and evidence-use IDs, checks quotation or character-span
+identity, and can replay older ledgers. `evidence-rule-v3` derives non-duplicate groups only from a shared
 `source_key`, a trusted full SHA-256 evidence digest, or a persisted
 `exact`/`near_duplicate` relation; ordinary self-declared provenance never
 overrides deduplication. Those groups are not automatically treated as
-independent corroboration: `independent_source_count` remains conservatively
-`1` and the corroboration bonus is disabled. A local append-only provenance
+independent corroboration: the rules count at most one
+independent source and the corroboration bonus is disabled. A local append-only provenance
 registry now binds admin attestations to the exact Entry, origin, and full
 evidence digest. Missing, conflicting, corrupt, or revoked records fail closed
 to tier `U`; active records can grant source tier, primary/authority scope and
@@ -170,27 +188,30 @@ production search returns to the keyword-coverage scale.
 
 ## Connect Your Agent
 
-`sheaf setup` writes the right MCP config for each tool and deploys a bundled skill / agents-note so the agent knows how to use Sheaf:
+`sheaf setup` configures the ordinary library MCP server. Pass an explicit target for Claude Code, Codex, Cursor, Windsurf or WorkBuddy. Claude Code and Codex also receive usage instructions.
 
 ```bash
 sheaf setup --target claude          # ~/.claude.json + ~/.claude/skills/sheaf-guide.md
 sheaf setup --target codex           # ~/.codex/config.toml + ~/.codex/AGENTS.sheaf.md
-sheaf setup --target cursor          # .cursor/mcp.json   (also: windsurf, workbuddy)
-sheaf setup                          # auto-detect from CWD + installed agents
+sheaf setup --target cursor          # .cursor/mcp.json
+sheaf setup --target windsurf        # .windsurf/mcp.json
+sheaf setup --target workbuddy       # ~/.workbuddy/mcp.json
 sheaf setup --target codex --dry-run # preview without writing
 ```
 
-> **MCP + skill are one install.** `sheaf setup` deploys the MCP server **and** the skill together — the skill is what tells your agent *when* to proactively capture a note or recall from the KB, so it's not optional decoration. Prefer it over the bare `uvx` one-liner (which wires MCP only). Do it all at once — key + MCP + skill + health check — with `sheaf init --auto`.
+For read-only access to a single chosen connection, use the [dedicated Idea Threads server](docs/idea-threads.md#give-a-second-assistant-access). Keep that client isolated from ordinary library access, your shell and local files.
 
-The MCP server exposes **4 core tools** — `sheaf_collect`, `sheaf_search`, `sheaf_crystallize`, `sheaf_get_card` — and keeps the default prompt surface lean. 10 more, including the three evidence-memory tools, remain reachable via the CLI or explicit MCP `tools/call`; re-expose all 14 with `SHEAF_MCP_TOOLS=all`. Full tool matrix + rationale: [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91). Setup details: [docs/mcp-setup.md](docs/mcp-setup.md).
+The ordinary library MCP server lists **4 core tools** by default — `sheaf_collect`, `sheaf_search`, `sheaf_crystallize`, `sheaf_get_card` — and keeps the default prompt surface lean. 10 more, including the three evidence-memory tools, remain reachable via the CLI or explicit MCP `tools/call`; re-expose all 14 with `SHEAF_MCP_TOOLS=all`. Full tool matrix + rationale: [Issue #91](https://github.com/zhelunSun/sheaf-ai/issues/91). Setup details: [docs/mcp-setup.md](docs/mcp-setup.md).
 
-Agents can also **browse** the knowledge base read-only via MCP Resources — `sheaf://entries/recent`, `sheaf://entries/{id}`, `sheaf://stats`, `sheaf://tags` (`resources/list` / `resources/read`). Spec: [docs/agent-query-spec.md](docs/agent-query-spec.md).
+Agents can also **browse** the knowledge base read-only via MCP Resources — `sheaf://entries/recent`, `sheaf://entries/{id}`, `sheaf://entries/{id}/raw`, `sheaf://stats`, `sheaf://tags` (`resources/list` / `resources/read`). Spec: [docs/agent-query-spec.md](docs/agent-query-spec.md).
 
 ## Commands
 
 ```bash
 sheaf help                       # grouped command overview
-sheaf collect <url> | --text "…" # save a link, or a pasted note (tagged 'note')
+sheaf thread desk                # temporary demo
+sheaf thread desk --library      # persistent local notes and excerpts
+sheaf collect <url> | --text "…" # save a link or a pasted note to the collection
 sheaf search <query>             # hybrid Entry search (results show id + diagnostics)
 sheaf search-index --rebuild     # explicitly build/rebuild Entry embeddings
 sheaf list [--page N]            # browse entries, paginated
@@ -221,21 +242,21 @@ Sheaf returns typed exit codes so agents can branch on error type instead of par
 | 6 | `LLM` | LLM API failure (rate limit, bad response) |
 | 7 | `STORAGE` | file I/O / storage failure |
 
-In `--json` mode, error payloads carry `exit_code`, `exit_code_name`, `error_type`, and `hint` for programmatic introspection.
+Structured CLI errors include `exit_code` and `exit_code_name`. `error_type` and `hint` are optional.
 </details>
 
 ## Privacy & Local-First
 
-**Your stored corpus stays on your machine; inference follows your provider choice.**
+**Sheaf stores your corpus locally. Model requests go to the configured provider.**
 
-- All content stored locally — `./data/` inside a project, otherwise `~/.sheaf/data` (override: `SHEAF_DATA_DIR`)
+- `SHEAF_DATA_DIR` takes priority. With a `.git`, `.env` or `.sheaf` marker in the current directory, Sheaf uses `./data/`. Otherwise it uses `~/.sheaf/data`.
 - LLM calls go to **your** chosen API provider — nothing routed through Sheaf
 - No telemetry, no analytics, no accounts
-- Open local Markdown and JSON/JSONL files you can inspect directly; supported export and recovery are [planned separately](docs/PRODUCT-FEATURES.md#pf-06--export-and-restore-a-minimal-local-library).
+- Collections use local text, Markdown and JSON/JSONL. Idea Threads uses `idea-threads.sqlite3` in the same folder. See the [export and restore plan](docs/PRODUCT-FEATURES.md#pf-06--export-and-restore-a-minimal-local-library).
 
 ## Configuration
 
-`sheaf config setup` is the recommended path — interactive, OS-agnostic, stores keys in `~/.sheaf/config.json` with restricted permissions. Any OpenAI-compatible endpoint works:
+`sheaf config setup` stores chat provider settings and keys in `~/.sheaf/config.json`. Keep that file private. The [provider registry](sheaf_ai/providers.py) defines the following chat model defaults.
 
 | Provider | Key env var | Default model |
 |---|---|---|
@@ -246,9 +267,11 @@ In `--json` mode, error payloads carry `exit_code`, `exit_code_name`, `error_typ
 | Groq | `GROQ_API_KEY` | `llama-3.3-70b-versatile` |
 
 ```bash
-sheaf config use deepseek        # switch default provider
-sheaf config list                # show configured providers
+sheaf config use --provider deepseek  # save the preference in config.json
+sheaf config list                    # show configured providers
 ```
+
+The saved default alone may not select the chat client at runtime. Set `DEFAULT_PROVIDER` explicitly in the process environment (for example, `DEFAULT_PROVIDER=deepseek`) before starting Sheaf. Configure the embedding provider separately.
 
 <details>
 <summary><b>Advanced: env vars / <code>.env</code> (CI or temporary use)</b></summary>
@@ -267,6 +290,7 @@ export OPENAI_BASE_URL=https://api.openai.com/v1   # optional — for non-OpenAI
 ## Architecture
 
 ```
+note or selected excerpt → Idea Threads → owner lookup → optional scoped read
 source → collect and normalize → Entry → retrieve → agent
                                   ↓
                      source bundle → crystallize → KnowledgeCard
@@ -279,7 +303,8 @@ new evidence → validated transition → event ledger → current card version
 | `sheaf_ai/` | Core — pipeline, storage, search, CLI, MCP server, crystallize engine |
 | `sheaf_cards/` | Knowledge card engine — base types, embeddings, generation |
 | `prompts/` | LLM prompt templates (classify, summarize, crystallize) |
-| `data/` | Local knowledge base (JSONL + Markdown, gitignored) |
+| `sheaf_ai/threads/` | Local desk, source verification, thread storage and scoped MCP reads |
+| `data/` | Default project library (gitignored) |
 
 See [Architecture and Evaluation](docs/ARCHITECTURE-AND-EVALUATION.md) for the
 application/domain/infrastructure boundaries and staged development plan.
@@ -293,10 +318,12 @@ application/domain/infrastructure boundaries and staged development plan.
 ## Development
 
 ```bash
-git clone https://github.com/zhelunSun/sheaf-ai.git && cd sheaf-ai
+git clone --branch codex/idea-threads https://github.com/zhelunSun/sheaf-ai.git
+cd sheaf-ai
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
 python evals/core-algorithms/run_offline_eval.py --compact
+python evals/idea-threads/review_analogies.py
 python -m ruff check sheaf_ai/ tests/ sheaf_cards/
 ```
 
@@ -307,7 +334,7 @@ Extras: `.[dev]` for local dev, `.[server]` for the HTTP API, `.[browser]` for P
 Sheaf is early alpha. We are testing when an earlier thought helps someone
 continue a task, and when it is better to stay quiet. [Development plan](docs/NEXT-PHASE-PLAN.md).
 
-A Chrome extension (`extension/`) adds one-click collect + search from any page: start the local API with `sheaf serve`, load `extension/` unpacked (Chrome → Manage Extensions → Developer mode), then `Alt+Shift+S` or right-click any page → "🌾 Collect with Sheaf".
+The [experimental Chrome extension](extension/README.md) collects HTTP(S) pages and searches the ordinary library. The extension and Python package have independent version numbers. For local testing, use both from the same checkout. Install `python -m pip install -e ".[server]"` from this checkout, run `sheaf serve`, and load `extension/` unpacked in Chrome's developer mode. Use the popup or `Alt+Shift+S`.
 
 **Try it:** choose a question you are already working on, save a few relevant sources, and ask your agent to use them for a comparison or explanation. Check whether the sources and conclusions help. Share friction or useful outcomes in an issue or discussion.
 

@@ -46,6 +46,25 @@ The larger rule set did not earn promotion. Next compare candidate coverage
 before changing how a shortlist is read. The examples are synthetic and
 provide no evidence of real-world usefulness.
 
+### Why the desk returned 18 empty suggestions
+
+On the [28-question fixture](independent.json), 17 of the 18 analogy questions
+matched none of the [four patterns](../../sheaf_ai/threads/analogy.py).
+S01 matched the help-with-learning pattern, but none of the 56 passages
+matched that pattern. The desk never reached a tie or ranking decision
+on these questions. No embedding service or model was involved.
+
+The two hits at five come from a [separate baseline](candidates.py).
+For S08 the night-time road question and the high-altitude baking example
+share only the character pair `来的`. A hash broke a tie for fifth place.
+For S11 the designated passage ranked seventh. Allowing every baseline
+candidate recovers just three targets in all. Fifteen targets share no
+features with their questions under this tokenizer.
+
+Keep these outcomes separate. The desk can show up to five literal matches
+or one analogy. It never uses the baseline's five-element shortlist as input.
+The ordinary collection's optional Entry embedding index is a different path.
+
 ### Reading the counters
 
 - `legacy_display` runs the unchanged CLI rule. `alpha_display` runs the
