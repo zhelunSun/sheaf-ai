@@ -24,23 +24,29 @@ def project_version(root: Path = ROOT) -> str:
         return tomllib.load(f)["project"]["version"]
 
 
-def check_identity(version: str, changes: str, tag: str | None = None) -> None:
+def release_line(version: str) -> str:
+    """Previews and development snapshots share a milestone with the final release."""
     match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:(?:a|b|rc)\d+|\.dev\d+)?", version)
     if not match:
         raise ValueError(f"Unexpected project version {version!r}")
+    return match[1]
+
+
+def check_identity(version: str, changes: str, tag: str | None = None) -> None:
+    base = release_line(version)
     if tag is not None and tag != f"v{version}":
         raise ValueError(f"Expected tag v{version}, got {tag!r}")
     headings = re.findall(r"^## \[([^\]\n]+)\]", changes, re.MULTILINE)
-    if version != match[1] and match[1] in headings:
-        raise ValueError(f"{match[1]} already has a release entry")
+    if version != base and base in headings:
+        raise ValueError(f"{base} already has a release entry")
     if ".dev" in version:
         if tag is not None:
             raise ValueError("Development snapshots cannot be published")
         section = re.search(r"^## \[Unreleased\].*?(?=^## |\Z)", changes, re.MULTILINE | re.DOTALL)
-        heading = rf"^### {re.escape(match[1])} development(?:[ \t].*)?$"
+        heading = rf"^### {re.escape(base)} development(?:[ \t].*)?$"
         if (headings.count("Unreleased") != 1 or not section
                 or len(re.findall(heading, section.group(), re.MULTILINE)) != 1):
-            raise ValueError(f"Add a {match[1]} development heading under Unreleased")
+            raise ValueError(f"Add a {base} development heading under Unreleased")
     elif headings.count(version) != 1 or [h for h in headings if h != "Unreleased"][:1] != [version]:
         raise ValueError(f"Expected one latest changelog entry [{version}]")
 

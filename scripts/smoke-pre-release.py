@@ -34,7 +34,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from release.check_version import check_identity, project_version
+from release.check_version import check_identity, project_version, release_line
 
 # Force UTF-8 stdout — Windows consoles default to GBK.
 if hasattr(sys.stdout, "reconfigure"):
@@ -338,7 +338,7 @@ def run_risk_scan(failures: list) -> None:
         else:
             check_warn("gh issue list failed", False, "may need gh auth")
 
-        target = "v" + version.split(".dev")[0]
+        target = "v" + release_line(version)
         rc, out, _ = _run(["gh", "api", "repos/zhelunSun/sheaf-ai/milestones?state=all"])
         if rc == 0:
             for ms in json.loads(out):

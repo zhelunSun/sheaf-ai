@@ -10,6 +10,11 @@ check = release["check_identity"]
 changes = "## [Unreleased]\n\n### 2.3.0 development · New workflow\n\n## [2.2.1] — 2026-01-01\n"
 
 
+@pytest.mark.parametrize("suffix", [".dev1", "a1", "b2", "rc3", ""])
+def test_all_builds_share_the_final_release_milestone(suffix):
+    assert release["release_line"]("0.8.0" + suffix) == "0.8.0"
+
+
 def test_development_build_must_be_identifiable_and_unpublishable():
     check("2.3.0.dev1", changes)
     with pytest.raises(ValueError, match="cannot be published"):
